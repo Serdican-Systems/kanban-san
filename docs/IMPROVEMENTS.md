@@ -1,6 +1,9 @@
 # Kanban-San — Improvement Backlog
 
-A gap analysis against **Kanban Pro** (goodguyapps.com, r/vibecoding, ~5k downloads / ~200 DAU) and a prioritized list of what to build.
+A prioritized list of what to build, drawn from two sources:
+
+- **Kanban Pro** (goodguyapps.com, r/vibecoding, ~5k downloads / ~200 DAU) — a competitor gap analysis.
+- **The sync-backed collaborative board** (`kanban-feature-spec.md`) — a sibling implementation with a remote document store, an owner/collaborator model, and several hard-won lessons about data loss. Its §1–4, §11 and §12 are already implemented in Kanban-San; what is folded in below is everything that isn't.
 
 ---
 
@@ -27,9 +30,19 @@ Nothing else matters if people don't believe their work is safe. These are the c
 |---|---|---|
 | 0.1 | **Replace localStorage with file-backed storage** | One Markdown file per card with YAML frontmatter, plus a `board.yaml` for columns. Human-readable, git-diffable, syncable through any cloud folder. This single change unlocks Tier 3 entirely and is the highest-leverage item on this list. |
 | 0.2 | **Undo on delete** | The sword-slash is the best thing in the app and it is currently welded to irreversible data loss with no confirm. Add a 6-second `UNDO` toast and a hidden Trash lane holding the last 50 deletions. |
-| 0.3 | **Export / import (JSON + Markdown)** | Cheap, table-stakes, and buys trust immediately. Ship before asking anyone to store real work here. |
-| 0.4 | **Write integrity** | Debounced writes, write-to-temp-then-rename, `schemaVersion` on every file, and a migration path. The `_v1` key suffixes are the right instinct — follow through. |
+| 0.3 | **Export / import (JSON + Markdown)** | Cheap, table-stakes, and buys trust immediately. Ship before asking anyone to store real work here. Details in 0.6. |
+| 0.4 | **Write integrity** | Debounced writes (~500ms, so a drag doesn't fire a write per frame), write-to-temp-then-rename, `schemaVersion` on every file, and a migration path. The `_v1` key suffixes are the right instinct — follow through. |
 | 0.5 | **Backup-on-reset** | `RESET` currently wipes everything behind a native `confirm()`. Auto-download a JSON snapshot first. |
+| 0.6 | **Import that refuses to lose cards** | Export to JSON *and* to clipboard, with a card count so you know it worked. Import must report what it is about to do, **warn about cards whose column is missing from the payload** (they would land invisible), require confirmation, and accept both the export envelope and a bare `{columns, cards}`. Without export, the only copy of a board is a cache the next save overwrites — meaning opening the board destroys your last backup. |
+| 0.7 | **The three write guards** | See below. Non-negotiable, and much harder to retrofit than to build in. |
+
+### 0.7 — the three write guards
+
+These apply to **any** persistence layer that replaces a whole document: a remote doc store, and equally the file-backed storage in 0.1, where a Chokidar-style watcher plus a whole-file rewrite has the identical failure mode. The failure is silent, instant, and unrecoverable without 0.6.
+
+1. **Never write before the first read completes.** If the app writes while it still believes the board is empty, it replaces the real board with placeholder data. One boolean (`firstSnapshot`) gating every write is the entire fix.
+2. **Never render seed data into an empty cache.** On a device that has never opened the board the cache is empty by definition. Painting defaults there makes seed content look like the board. Show a loading state; seed only when the stored board is *confirmed absent*.
+3. **Gate batch mutations on the same flag.** Anything that bulk-adds or bulk-edits must wait too, or it merges into placeholder data and reports success for changes that are about to be discarded.
 
 ## Tier 1 — Card model depth
 
@@ -45,6 +58,7 @@ Kanban-San cards have two fields: title and notes. Kanban Pro cards carry roughl
 - **1.8 Cover images** — the reason Kanban Pro's Done column looks good in screenshots is that half its cards have art on them.
 - **1.9 Rich text notes** — currently plain `textContent`. Minimum: markdown rendering. Better: a small editor (Tiptap is what they used).
 - **1.10 Card detail panel** — the current inline-only editing can't hold ten fields. Needs a slide-over or modal.
+- **1.11 Provenance fields on every card** — `addedBy`, `movedBy: {by, from, to, at}`, `updatedAt`, `updatedBy`. Store `movedBy` as column **labels, not ids**, so the record stays readable after a column is renamed or deleted. Cheap to add now, impossible to backfill later, and it is the prerequisite for both 4.7 and Tier 6.
 
 ## Tier 2 — Navigation and scale
 
@@ -60,6 +74,8 @@ The board breaks past roughly 50 cards. Kanban Pro ships six view modes; Kanban-
 - **2.8 Multiple boards / workspaces.**
 - **2.9 Keyboard-first control** — `N` new card, `/` search, arrows to move, `⌘Z` undo, `⌘K` command palette. A pixel-game aesthetic with full keyboard control is a strong, coherent identity.
 - **2.10 Zoom control** — Kanban Pro has one at 110%; density preference matters on a board.
+- **2.11 Touch drag on mobile.** The board uses HTML5 drag events, which are fine on desktop and effectively non-functional on touch — so on phones the board is currently read-only. Move to Pointer Events with capture. Caveat: transforming the dragged element moves it out from under the pointer, which restarts the gesture; offset a proxy instead of transforming the original.
+- **2.12 Column resize handles.** `width` is already stored per column with no way to change it. A wide "In Progress" beside a narrow "Done" is worth having.
 
 ## Tier 3 — Shell and distribution
 
@@ -83,6 +99,20 @@ Everything in Tiers 1–3 is commodity work that closes a gap. This tier is the 
 - **4.4 Character customization** — outfits, hair palettes, rename. This is the retention loop and also the natural monetization surface: **free app, paid cosmetic packs**. Never paywall function. That positioning survives contact with the "no paywalls, no subscriptions" audience that upvoted the competitor.
 - **4.5 Sound design pass.** Current SFX are raw `OscillatorNode` beeps. A handful of real samples (slash, ship, blip, jingle) would raise perceived quality more than any single feature on this page.
 - **4.6 Voice/quip bank with context.** The current five poke lines cycle randomly. Tie lines to state — time of day, board health, what you just did.
+- **4.7 Change awareness — "what happened while I was away."** Every mutation stamps `updatedAt` / `updatedBy` (1.11). Cards changed since you last looked get a dot; the header shows `N new since your last visit — mark seen`. Four rules that make it work rather than annoy:
+  - **Last-seen is per person *and* per device**, stored locally. "Since *I* last looked" is not a property of the shared board.
+  - **Cleared on demand, never on sight.** Opening the board and getting pulled away must not silently consume the list.
+  - **A change you made yourself is never new to you.**
+  - The dot is a **separate visual axis** from labels and provenance marks, which already mean *who* and *what*.
+
+  This is worth building even single-player, and it becomes essential the moment 4.2 lands: when a local agent has been editing the board overnight, "Kanban-San: three cards moved while you were asleep" is the entire product experience. It is the natural thing for her to narrate.
+- **4.8 Batch proposals — one action, a curated set of cards.** The mechanism behind templates, recurring checklists, issue-tracker import, and agent writes. Four properties it must have:
+  - **Idempotent by id** — running it twice adds nothing.
+  - **Each addition names its target column**, falling back to a catch-all column if that column was renamed or deleted, so nothing lands invisibly.
+  - **Additions arrive badged and stay badged wherever they're dragged**, so a proposal filed into a real column is still visibly unreviewed.
+  - **Bulk retags match by title, not id** (ids are generated and unknowable from outside) and land as *suggestions*, never silent rewrites.
+
+  This is the correct write path for 4.2. An agent should propose a batch, not mutate the board directly — and Kanban-San presenting a batch for approval is a far better interaction than discovering it after the fact.
 
 ## Tier 5 — Cheap fixes in the current code
 
@@ -96,15 +126,56 @@ Small, same-day, worth doing before any refactor.
 - **5.6** `esc()` is applied on render but `contenteditable` writes back raw `textContent`, so a card title containing `<` round-trips inconsistently between edit and re-render. Normalize on write, not on read.
 - **5.7** Column `width` is stored per column but there is no resize handle in the UI — dead field, or a missing feature.
 - **5.8** Fonts load from Google Fonts over the network; a local-first offline app should bundle them.
+- **5.9** **Sticky bars are pinned at hardcoded offsets** — `.summary { top: 63px }` and `.tab-bar { top: 99px }` assume one exact header height. The header is content-driven: add two buttons, it wraps, and the bars stick *underneath* it and overlap. Wrap the entire chrome in **one** sticky container instead — correct at any height, permanently. Same root cause as 5.4, and fixing both together is the right move.
+- **5.10** Any control strip that would wrap should **scroll horizontally instead** (`flex-wrap: nowrap; overflow-x: auto`, children `flex-shrink: 0`), and the page body should never scroll sideways — only the board should.
+- **5.11** Don't nest interactive elements. `.col-hdr-title` carries an `onclick` and contains a double-click-editable `.col-name`; the two gestures compete and the markup is invalid. Make overlapping controls absolutely-positioned siblings rather than children.
+
+---
+
+## Tier 6 — Collaboration (conditional)
+
+**Only build this if the answer to Tier 3.2 is "accounts" rather than "folder sync."** Folder sync gives multi-device for free with no backend, no liability, and no login; it does not give real-time multi-user. Decide that first — Tier 6 is a different product, not an increment.
+
+If you do go multi-user:
+
+### 6.1 Access control
+
+- **The board renders nothing before authentication.** Not "renders behind an overlay" — an overlay is not access control while the markup is still in the DOM. The local cache holds a full copy of the board, so painting before auth hands it to anyone who opens that browser.
+- **Allowlist** of permitted accounts. Keep the authoritative list server-side; a client-side list only decides what the app bothers to draw.
+- **Sign-out tears down** — detach the subscription *and* remove the board from the DOM.
+- **Permission errors return to the gate** with an explanation, instead of leaving a stale board on screen that silently fails every write.
+
+### 6.2 Owner / collaborator split
+
+| Action | Collaborator | Rendered as |
+|---|---|---|
+| Add a card | immediate | `✦ Added by <name>` |
+| Add a column | immediate | — |
+| Move a card | immediate | `→ <name> moved this` (hover shows from → to) |
+| Edit someone else's card | **becomes a suggestion** | `✎ Edit suggested by <name>` |
+| Delete someone else's card | **becomes a suggestion** | `🗑 Delete suggested` — title struck through, card stays |
+| Edit or delete their own card | immediate | — |
+
+Backed by `pendingEdit: {title, notes, by, at}` and `pendingDelete: {by, at}` on the card. The owner sees ✓ / ✕ on every suggestion; collaborators don't see those controls at all. A suggested edit renders the proposed wording directly beneath the current one so the two are comparable without clicking.
+
+**Marks are additive.** A card can be added-by *and* moved-by *and* carry a pending edit simultaneously. Render them as a list, not a single badge slot.
+
+**Moves are deliberately not gated.** Reordering is the point of a board, and "they think this should be next" is a signal worth having rather than a change worth blocking. Recording it is enough.
+
+**Honest limitation:** with the whole board as one document, this split is enforced in the client only — server rules cannot practically prove a write merely *added* without diffing an array. Fine for a trusted team; it is not a permission system. To make it enforceable, put suggestions in a **separate document** the collaborator can write and the owner merges — then per-document rules do the job. Note that 0.1's one-file-per-card layout makes this substantially easier than a single-document board would.
+
+### 6.3 The mascot angle
+
+If collaboration ships, suggestions are the best possible mascot hook: Kanban-San holding a scroll, waiting for you to approve or reject. It turns a review queue into a character interaction. Same mechanism as 4.8 — an agent proposal and a teammate proposal should flow through one system.
 
 ---
 
 ## Suggested sequence
 
-1. **Weeks 1–2** — Tier 0 entirely, plus 5.1–5.6. Ship a version people can trust with real work.
-2. **Weeks 3–4** — 1.1, 1.2, 1.3, 1.7, 1.10, 2.1. The card model and search, which together remove the "toy" impression.
-3. **Weeks 5–6** — Tier 3. Tauri build, GitHub releases, trust artifacts, landing page, live demo.
-4. **Ongoing in parallel** — Tier 4, starting with the mascot sprite production, because it has the longest lead time and it is the differentiator.
+1. **Weeks 1–2** — Tier 0 entirely (including the 0.7 guards and 0.6 orphan-safe import), plus 5.1–5.6 and 5.9–5.11. Ship a version people can trust with real work. Add 1.11's provenance fields in this pass even though nothing reads them yet — they cannot be backfilled.
+2. **Weeks 3–4** — 1.1, 1.2, 1.3, 1.7, 1.10, 2.1, 2.11. The card model, search, and a board that works on a phone; together these remove the "toy" impression.
+3. **Weeks 5–6** — Tier 3. Tauri build, GitHub releases, trust artifacts, landing page, live demo. **Decide folder-sync vs accounts here** — it determines whether Tier 6 exists at all.
+4. **Ongoing in parallel** — Tier 4, starting with the mascot sprite production, because it has the longest lead time and it is the differentiator. 4.7 and 4.8 are cheap once 1.11 exists and they are what make 4.2 feel like a product rather than a integration.
 
 The temptation will be to chase Tier 1 and 2 to feature-parity. Resist it. Parity on a commodity board is not a reason to switch; a board with a character that reacts to your work is.
 
