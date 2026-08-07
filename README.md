@@ -9,7 +9,7 @@ No account, no server, no subscription. Your data never leaves your machine.
 
 <!-- TODO: replace with a GIF of the sword-slash delete. This is the single most important asset in this README. -->
 
-[**Live demo**](https://YOUR-USERNAME.github.io/kanban-san/) · [Improvements backlog](docs/IMPROVEMENTS.md) · [Mascot spec](docs/MASCOT-SPEC.md)
+[**Live demo**](https://serdican-systems.github.io/kanban-san/) · [Improvements backlog](docs/IMPROVEMENTS.md) · [Mascot spec](docs/MASCOT-SPEC.md)
 
 </div>
 
@@ -35,7 +35,7 @@ Everything runs in the browser. Open `index.html` and it works.
 ## Running it
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/kanban-san.git
+git clone https://github.com/Serdican-Systems/kanban-san.git
 cd kanban-san
 open index.html          # macOS
 start index.html         # Windows
