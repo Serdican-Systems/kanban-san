@@ -26,17 +26,19 @@ A concrete signal from that post worth acting on: users spontaneously adopted th
 
 Nothing else matters if people don't believe their work is safe. These are the changes that decide whether Kanban-San is a toy or a tool.
 
-| # | Item | Why |
-|---|---|---|
-| 0.1 | **Replace localStorage with file-backed storage** | One Markdown file per card with YAML frontmatter, plus a `board.yaml` for columns. Human-readable, git-diffable, syncable through any cloud folder. This single change unlocks Tier 3 entirely and is the highest-leverage item on this list. |
-| 0.2 | **Undo on delete** | The sword-slash is the best thing in the app and it is currently welded to irreversible data loss with no confirm. Add a 6-second `UNDO` toast and a hidden Trash lane holding the last 50 deletions. |
-| 0.3 | **Export / import (JSON + Markdown)** | Cheap, table-stakes, and buys trust immediately. Ship before asking anyone to store real work here. Details in 0.6. |
-| 0.4 | **Write integrity** | Debounced writes (~500ms, so a drag doesn't fire a write per frame), write-to-temp-then-rename, `schemaVersion` on every file, and a migration path. The `_v1` key suffixes are the right instinct — follow through. |
-| 0.5 | **Backup-on-reset** | `RESET` currently wipes everything behind a native `confirm()`. Auto-download a JSON snapshot first. |
-| 0.6 | **Import that refuses to lose cards** | Export to JSON *and* to clipboard, with a card count so you know it worked. Import must report what it is about to do, **warn about cards whose column is missing from the payload** (they would land invisible), require confirmation, and accept both the export envelope and a bare `{columns, cards}`. Without export, the only copy of a board is a cache the next save overwrites — meaning opening the board destroys your last backup. |
-| 0.7 | **The three write guards** | See below. Non-negotiable, and much harder to retrofit than to build in. |
+| # | Item | Status | Why |
+|---|---|---|---|
+| 0.1 | **Replace localStorage with file-backed storage** | **blocked** | One Markdown file per card with YAML frontmatter, plus a `board.yaml` for columns. Human-readable, git-diffable, syncable through any cloud folder. This single change unlocks Tier 3 entirely and is the highest-leverage item on this list. **Blocked on the 3.1/3.2 decision** — a browser cannot write to a folder without either Tauri or the File System Access API. The `store` adapter in `index.html` is the seam it drops into; everything above it speaks in whole documents. |
+| 0.2 | **Undo on delete** | **done** | The sword-slash is the best thing in the app and it is currently welded to irreversible data loss with no confirm. Add a 6-second `UNDO` toast and a hidden Trash lane holding the last 50 deletions. |
+| 0.3 | **Export / import (JSON + Markdown)** | **done** | Cheap, table-stakes, and buys trust immediately. Ship before asking anyone to store real work here. Details in 0.6. |
+| 0.4 | **Write integrity** | **done** | Debounced writes (~500ms, so a drag doesn't fire a write per frame), write-to-temp-then-rename, `schemaVersion` on every file, and a migration path. The `_v1` key suffixes are the right instinct — follow through. |
+| 0.5 | **Backup-on-reset** | **done** | `RESET` currently wipes everything behind a native `confirm()`. Auto-download a JSON snapshot first. |
+| 0.6 | **Import that refuses to lose cards** | **done** | Export to JSON *and* to clipboard, with a card count so you know it worked. Import must report what it is about to do, **warn about cards whose column is missing from the payload** (they would land invisible), require confirmation, and accept both the export envelope and a bare `{columns, cards}`. Without export, the only copy of a board is a cache the next save overwrites — meaning opening the board destroys your last backup. |
+| 0.7 | **The three write guards** | **done** | See below. Non-negotiable, and much harder to retrofit than to build in. |
 
-### 0.7 — the three write guards
+**On 0.4's atomicity, honestly:** localStorage has no rename, so `store.write()` stages the document to a scratch key before overwriting the live one. That is not atomic — nothing in localStorage is — but an oversized write throws on the staging key while the live document is still intact, which is the failure that actually happens. Real atomicity arrives with 0.1.
+
+### 0.7 — the three write guards *(implemented)*
 
 These apply to **any** persistence layer that replaces a whole document: a remote doc store, and equally the file-backed storage in 0.1, where a Chokidar-style watcher plus a whole-file rewrite has the identical failure mode. The failure is silent, instant, and unrecoverable without 0.6.
 
@@ -58,7 +60,7 @@ Kanban-San cards have two fields: title and notes. Kanban Pro cards carry roughl
 - **1.8 Cover images** — the reason Kanban Pro's Done column looks good in screenshots is that half its cards have art on them.
 - **1.9 Rich text notes** — currently plain `textContent`. Minimum: markdown rendering. Better: a small editor (Tiptap is what they used).
 - **1.10 Card detail panel** — the current inline-only editing can't hold ten fields. Needs a slide-over or modal.
-- **1.11 Provenance fields on every card** — `addedBy`, `movedBy: {by, from, to, at}`, `updatedAt`, `updatedBy`. Store `movedBy` as column **labels, not ids**, so the record stays readable after a column is renamed or deleted. Cheap to add now, impossible to backfill later, and it is the prerequisite for both 4.7 and Tier 6.
+- **1.11 Provenance fields on every card** *(done)* — `addedBy`, `movedBy: {by, from, to, at}`, `updatedAt`, `updatedBy`. Store `movedBy` as column **labels, not ids**, so the record stays readable after a column is renamed or deleted. Cheap to add now, impossible to backfill later, and it is the prerequisite for both 4.7 and Tier 6. Stored and exported; nothing renders them yet beyond a hover tooltip, which is the point — they cannot be backfilled, so they go in before anything reads them.
 
 ## Tier 2 — Navigation and scale
 
@@ -75,7 +77,7 @@ The board breaks past roughly 50 cards. Kanban Pro ships six view modes; Kanban-
 - **2.9 Keyboard-first control** — `N` new card, `/` search, arrows to move, `⌘Z` undo, `⌘K` command palette. A pixel-game aesthetic with full keyboard control is a strong, coherent identity.
 - **2.10 Zoom control** — Kanban Pro has one at 110%; density preference matters on a board.
 - **2.11 Touch drag on mobile.** The board uses HTML5 drag events, which are fine on desktop and effectively non-functional on touch — so on phones the board is currently read-only. Move to Pointer Events with capture. Caveat: transforming the dragged element moves it out from under the pointer, which restarts the gesture; offset a proxy instead of transforming the original.
-- **2.12 Column resize handles.** `width` is already stored per column with no way to change it. A wide "In Progress" beside a narrow "Done" is worth having.
+- **2.12 Column resize handles.** *(done — see 5.7)* `width` is already stored per column with no way to change it. A wide "In Progress" beside a narrow "Done" is worth having.
 
 ## Tier 3 — Shell and distribution
 
@@ -118,17 +120,17 @@ Everything in Tiers 1–3 is commodity work that closes a gap. This tier is the 
 
 Small, same-day, worth doing before any refactor.
 
-- **5.1** `moodCheck()` only fires when `cards.length === 0`, so the sleep state is effectively dead. Wire it to real board states.
-- **5.2** `toggleCard()` sets `notesEl.style.display` inline *and* toggles the `.open` class, which CSS also keys on. Two sources of truth — will desync. Drop the inline style.
-- **5.3** No focus states and no keyboard path to edit a card; `contenteditable`-on-click is the only editing affordance. Fails basic accessibility.
-- **5.4** `.col-body { max-height: calc(100vh - 235px) }` assumes a single-line summary bar. It wraps on narrow desktop widths and clips the last card.
-- **5.5** The mascot is inline SVG re-queried by element ID (`eyeL`, `m-mouth`, …) and mutated via `innerHTML`. It cannot scale past a handful of poses — replaced by the sprite-sheet approach in `MASCOT-SPEC.md`.
-- **5.6** `esc()` is applied on render but `contenteditable` writes back raw `textContent`, so a card title containing `<` round-trips inconsistently between edit and re-render. Normalize on write, not on read.
-- **5.7** Column `width` is stored per column but there is no resize handle in the UI — dead field, or a missing feature.
-- **5.8** Fonts load from Google Fonts over the network; a local-first offline app should bundle them.
-- **5.9** **Sticky bars are pinned at hardcoded offsets** — `.summary { top: 63px }` and `.tab-bar { top: 99px }` assume one exact header height. The header is content-driven: add two buttons, it wraps, and the bars stick *underneath* it and overlap. Wrap the entire chrome in **one** sticky container instead — correct at any height, permanently. Same root cause as 5.4, and fixing both together is the right move.
-- **5.10** Any control strip that would wrap should **scroll horizontally instead** (`flex-wrap: nowrap; overflow-x: auto`, children `flex-shrink: 0`), and the page body should never scroll sideways — only the board should.
-- **5.11** Don't nest interactive elements. `.col-hdr-title` carries an `onclick` and contains a double-click-editable `.col-name`; the two gestures compete and the markup is invalid. Make overlapping controls absolutely-positioned siblings rather than children.
+- **5.1** *(done)* `moodCheck()` only fires when `cards.length === 0`, so the sleep state is effectively dead. Wire it to real board states. — Now maps board state to a *base* mood (empty or 20 min idle → sleep; any column at 10+ cards → a new `worry` pose with a sweatdrop), and transient emotes fall back to that base rather than to a hardcoded idle.
+- **5.2** *(done)* `toggleCard()` sets `notesEl.style.display` inline *and* toggles the `.open` class, which CSS also keys on. Two sources of truth — will desync. Drop the inline style.
+- **5.3** *(done)* No focus states and no keyboard path to edit a card; `contenteditable`-on-click is the only editing affordance. Fails basic accessibility. — A card is now one tab stop that owns its controls: `Enter`/`F2` edits the title, `Space` toggles notes, `E` edits them, `Delete` slices, `Escape` abandons an edit and hands focus back. Making each card a composite widget rather than four nested tab stops took the board from 137 tab stops to 56.
+- **5.4** *(done, with 5.9)* `.col-body { max-height: calc(100vh - 235px) }` assumes a single-line summary bar. It wraps on narrow desktop widths and clips the last card.
+- **5.5** The mascot is inline SVG re-queried by element ID (`eyeL`, `m-mouth`, …) and mutated via `innerHTML`. It cannot scale past a handful of poses — replaced by the sprite-sheet approach in `MASCOT-SPEC.md`. **Not done — waiting on sprite art.** The `worry` pose added in 5.1 makes the ceiling more obvious, not less.
+- **5.6** *(done)* `esc()` is applied on render but `contenteditable` writes back raw `textContent`, so a card title containing `<` round-trips inconsistently between edit and re-render. Normalize on write, not on read. — Cards are now built with `textContent` rather than `esc()` + `innerHTML`, so there is no escape/unescape pair to disagree. Every edit normalizes, writes, and then re-reads the stored value straight back into the DOM, and paste is forced to plain text.
+- **5.7** *(done)* Column `width` is stored per column but there is no resize handle in the UI — dead field, or a missing feature. — It was a missing feature. Drag or `←`/`→` (hold Shift for coarse steps), clamped 180–680px. Also the clearest demonstration of why 0.4's debounce matters: the drag repaints every frame and writes once.
+- **5.8** Fonts load from Google Fonts over the network; a local-first offline app should bundle them. **Not done** — needs the WOFF2 files committed to `assets/`, which is a binary-asset decision rather than a code change. Worth pairing with 3.1.
+- **5.9** *(done)* **Sticky bars are pinned at hardcoded offsets** — `.summary { top: 63px }` and `.tab-bar { top: 99px }` assume one exact header height. The header is content-driven: add two buttons, it wraps, and the bars stick *underneath* it and overlap. Wrap the entire chrome in **one** sticky container instead — correct at any height, permanently. Same root cause as 5.4, and fixing both together is the right move. — Done, and one step further: the body is a full-height flex column, chrome on top and board taking the remainder. No sticky offsets, no measured height, no `ResizeObserver` to be throttled. Verified by adding six extra header buttons at 375px wide: the chrome grew from 172px to 215px, the board shrank to match, overlap stayed at zero and the last card stayed reachable.
+- **5.10** *(done)* Any control strip that would wrap should **scroll horizontally instead** (`flex-wrap: nowrap; overflow-x: auto`, children `flex-shrink: 0`), and the page body should never scroll sideways — only the board should. — The header buttons and the summary bar both scroll; the page scrolls in neither axis.
+- **5.11** *(done)* Don't nest interactive elements. `.col-hdr-title` carries an `onclick` and contains a double-click-editable `.col-name`; the two gestures compete and the markup is invalid. Make overlapping controls absolutely-positioned siblings rather than children. — `.col-hdr-title` is gone; the drag grip, name, count, collapse button and delete button are five siblings. Collapse moved onto the arrow, which is now a real `<button>`.
 
 ---
 
@@ -172,7 +174,9 @@ If collaboration ships, suggestions are the best possible mascot hook: Kanban-Sa
 
 ## Suggested sequence
 
-1. **Weeks 1–2** — Tier 0 entirely (including the 0.7 guards and 0.6 orphan-safe import), plus 5.1–5.6 and 5.9–5.11. Ship a version people can trust with real work. Add 1.11's provenance fields in this pass even though nothing reads them yet — they cannot be backfilled.
+> **Where this stands:** step 1 is complete except for 0.1, 5.5 and 5.8, each of which is blocked on a decision or an asset rather than on effort — see their rows above. 2.12 came along for free with 5.7. Step 2 is next.
+
+1. ~~**Weeks 1–2**~~ **— done, less 0.1 / 5.5 / 5.8.** Tier 0 entirely (including the 0.7 guards and 0.6 orphan-safe import), plus 5.1–5.6 and 5.9–5.11. Ship a version people can trust with real work. Add 1.11's provenance fields in this pass even though nothing reads them yet — they cannot be backfilled.
 2. **Weeks 3–4** — 1.1, 1.2, 1.3, 1.7, 1.10, 2.1, 2.11. The card model, search, and a board that works on a phone; together these remove the "toy" impression.
 3. **Weeks 5–6** — Tier 3. Tauri build, GitHub releases, trust artifacts, landing page, live demo. **Decide folder-sync vs accounts here** — it determines whether Tier 6 exists at all.
 4. **Ongoing in parallel** — Tier 4, starting with the mascot sprite production, because it has the longest lead time and it is the differentiator. 4.7 and 4.8 are cheap once 1.11 exists and they are what make 4.2 feel like a product rather than a integration.
