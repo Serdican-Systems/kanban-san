@@ -23,43 +23,65 @@ body{
     radial-gradient(circle at 85% 100%, rgba(90,209,230,.10), transparent 45%),
     repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,0,0,.05) 3px 4px),
     linear-gradient(160deg,#1b1030,#0e0820);
-  min-height:100vh;
+  /* 5.9 + 5.4 — the chrome and the board are the two rows of a full-height
+     flex column. The board takes whatever is left over, so a header that wraps
+     to two lines shrinks the board instead of pushing it off-screen or sticking
+     bars underneath itself. No measured offsets, no ResizeObserver, no
+     `top:63px` to go stale — correct at any header height, permanently.
+     5.10 — and the page itself never scrolls, in either axis. Only the board
+     scrolls sideways and only a column body scrolls down. */
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
 }
 .pix{font-family:'Press Start 2P',monospace;}
+/* 5.3 — a visible focus ring everywhere, on top of the default outline */
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:3px}
+/* 5.9 — ONE container for all the chrome, replacing three independently
+   positioned bars pinned at hardcoded offsets. */
+.chrome{flex:0 0 auto;z-index:300;box-shadow:0 4px 0 rgba(0,0,0,.4)}
 /* Header */
-.hdr{background:linear-gradient(180deg,#0e0820,#170b2c);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid var(--pink);position:sticky;top:0;z-index:300;box-shadow:0 4px 0 rgba(0,0,0,.4)}
-.hdr-l{display:flex;align-items:center;gap:12px}
+.hdr{background:linear-gradient(180deg,#0e0820,#170b2c);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:4px solid var(--pink)}
+.hdr-l{display:flex;align-items:center;gap:12px;min-width:0}
 .hdr-badge{width:34px;height:34px;flex-shrink:0;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
 .hdr h1{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:1px;line-height:1.4}
 .hdr h1 .sub{color:var(--pink)}
 .hdr p{font-size:9px;color:var(--mut);margin-top:5px;font-family:'DotGothic16'}
-.hdr-btns{display:flex;gap:7px}
-.hbtn{font-family:'Press Start 2P';font-size:8px;padding:7px 10px;border-radius:4px;border:2px solid var(--bor);background:var(--sur);color:var(--mut);cursor:pointer;transition:all .1s;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+/* 5.10 — a control strip that would wrap scrolls sideways instead */
+.hdr-btns{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.hdr-btns::-webkit-scrollbar{display:none}
+.hbtn{font-family:'Press Start 2P';font-size:8px;padding:7px 10px;border-radius:4px;border:2px solid var(--bor);background:var(--sur);color:var(--mut);cursor:pointer;transition:all .1s;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.4);flex-shrink:0}
 .hbtn:hover{background:var(--sur2);color:#fff;transform:translateY(-1px)}
 .hbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
 .hbtn.on{color:var(--acc);border-color:var(--acc)}
 .hbtn.danger:hover{background:#7a1e3a;border-color:var(--pink);color:#fff}
+.hbtn .badge{color:var(--gold)}
 /* Summary */
-.summary{background:rgba(14,8,32,.85);border-bottom:2px solid var(--bor);padding:7px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);position:sticky;top:63px;z-index:299;overflow-x:auto}
-.sum-grp{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.summary{background:rgba(14,8,32,.85);border-bottom:2px solid var(--bor);padding:7px 16px;display:flex;align-items:center;gap:12px;font-size:11px;color:var(--mut);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.summary::-webkit-scrollbar{display:none}
+.sum-grp{display:flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap}
 .sum-dot{width:9px;height:9px;flex-shrink:0;box-shadow:1px 1px 0 rgba(0,0,0,.5)}
 .sum-n{font-family:'Press Start 2P';font-size:9px;color:var(--txt)}
 .sum-sep{width:2px;height:13px;background:var(--bor);flex-shrink:0}
 /* Mobile tabs */
-.tab-bar{display:none;background:rgba(14,8,32,.9);border-bottom:2px solid var(--bor);overflow-x:auto;position:sticky;top:99px;z-index:298}
+.tab-bar{display:none;background:rgba(14,8,32,.9);border-bottom:2px solid var(--bor);overflow-x:auto;scrollbar-width:none}
 .tab-bar::-webkit-scrollbar{display:none}
 .tab-list{display:flex;min-width:max-content}
-.tab{padding:9px 13px;font-size:10px;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab{padding:9px 13px;font-size:10px;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;font-family:'DotGothic16'}
 .tab.on{color:var(--gold);border-bottom-color:var(--pink)}
-/* Board */
-.board{display:flex;gap:13px;padding:16px;align-items:flex-start;overflow-x:auto;min-height:calc(100vh - 150px)}
+/* Board — takes the leftover row of the body flex column (see `body` above).
+   5.4 — this is what retires `max-height: calc(100vh - 235px)`, which assumed
+   a single-line summary bar and clipped the last card whenever it wrapped. */
+.board{flex:1 1 auto;min-height:0;display:flex;gap:13px;padding:16px;align-items:flex-start;overflow-x:auto;overflow-y:hidden}
 .board::-webkit-scrollbar{height:8px}
 .board::-webkit-scrollbar-track{background:rgba(0,0,0,.2)}
 .board::-webkit-scrollbar-thumb{background:var(--pink)}
 /* Columns */
-.column{flex-shrink:0;border-radius:6px;border:3px solid var(--col-b,#4b2f7a);background:var(--sur);overflow:hidden;display:flex;flex-direction:column;transition:width .2s,opacity .15s;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.column{position:relative;flex-shrink:0;max-height:100%;border-radius:6px;border:3px solid var(--col-b,#4b2f7a);background:var(--sur);overflow:hidden;display:flex;flex-direction:column;transition:opacity .15s;box-shadow:0 5px 0 rgba(0,0,0,.35)}
 .column.collapsed{width:48px !important}
-.column.collapsed .col-body,.column.collapsed .col-add-wrap{display:none}
+.column.collapsed .col-body,.column.collapsed .col-add-wrap,.column.collapsed .col-resize{display:none}
 .column.col-drag-ghost{opacity:.35}
 .col-drop-indicator{width:5px;flex-shrink:0;background:var(--gold);align-self:stretch;display:none;box-shadow:0 0 8px var(--gold)}
 .col-drop-indicator.visible{display:block}
@@ -67,17 +89,23 @@ body{
 .col-drag-h{font-size:12px;color:var(--col-b);line-height:1;letter-spacing:-2px;cursor:grab;flex-shrink:0;padding:1px 3px;border-radius:3px;transition:background .1s}
 .col-drag-h:hover{background:rgba(255,255,255,.12)}
 .col-drag-h:active{cursor:grabbing}
-.col-hdr-title{flex:1;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;min-width:0;overflow:hidden}
-.col-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.col-name[contenteditable=true]{white-space:normal;overflow:visible;cursor:text;background:rgba(255,255,255,.15);border-radius:3px;padding:1px 4px;outline:none;min-width:40px}
+/* 5.11 — name, count, collapse and delete are SIBLINGS. Nothing interactive is
+   nested inside anything else interactive, so no two gestures compete. */
+.col-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;border-radius:3px;padding:1px 3px;margin:-1px -3px}
+.col-name:hover{background:rgba(255,255,255,.10)}
+.col-name[contenteditable=true]{white-space:normal;overflow:visible;background:rgba(255,255,255,.15);padding:1px 4px;outline:2px solid var(--acc);min-width:40px}
 .col-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:3px;padding:0 4px;background:rgba(0,0,0,.35);font-size:8px;flex-shrink:0}
-.col-arr{font-size:9px;opacity:.55;flex-shrink:0;transition:transform .2s;cursor:pointer;font-family:'DotGothic16'}
+.col-arr{font-size:9px;opacity:.55;flex-shrink:0;transition:transform .2s;cursor:pointer;font-family:'DotGothic16';background:none;border:none;color:inherit;padding:2px 3px;line-height:1}
+.col-arr:hover{opacity:1}
 .column.collapsed .col-arr{transform:rotate(180deg)}
 .column.collapsed .col-hdr{padding:11px 6px;flex-direction:column-reverse;justify-content:center}
-.column.collapsed .col-hdr-title{writing-mode:vertical-rl;transform:rotate(180deg)}
+.column.collapsed .col-name{writing-mode:vertical-rl;transform:rotate(180deg);flex:0 1 auto;max-height:180px}
 .col-del{flex-shrink:0;width:18px;height:18px;border:none;background:transparent;color:var(--col-h);opacity:0;cursor:pointer;font-size:14px;line-height:1;border-radius:3px;display:flex;align-items:center;justify-content:center;transition:all .12s;padding:0}
-.col-hdr:hover .col-del{opacity:.55}
+.col-hdr:hover .col-del,.col-del:focus-visible{opacity:.55}
 .col-del:hover{opacity:1 !important;background:rgba(255,80,120,.25);color:#fff}
+/* 5.7 / 2.12 — `width` was a stored field with no way to change it. Now it has one. */
+.col-resize{position:absolute;top:0;right:0;bottom:0;width:7px;cursor:col-resize;z-index:6;background:transparent;border:none;padding:0;transition:background .12s}
+.col-resize:hover,.col-resize:focus-visible,.col-resize.active{background:linear-gradient(90deg,transparent,var(--col-b))}
 /* Add card button */
 .col-add-wrap{padding:8px 8px 0;flex-shrink:0}
 .col-add-btn{width:100%;padding:7px;border-radius:4px;border:2px dashed var(--bor);background:transparent;color:var(--mut);font-family:'Press Start 2P';font-size:8px;cursor:pointer;text-align:center;transition:all .12s}
@@ -92,7 +120,7 @@ body{
 .add-save:active{transform:translateY(2px);box-shadow:0 1px 0 #4c8f75}
 .add-cancel{padding:7px 11px;border-radius:4px;border:2px solid var(--bor);background:transparent;color:var(--mut);font-family:'Press Start 2P';font-size:8px;cursor:pointer}
 /* Column body */
-.col-body{padding:9px 8px 10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:calc(100vh - 235px);flex:1}
+.col-body{padding:9px 8px 10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0}
 .col-body::-webkit-scrollbar{width:5px}
 .col-body::-webkit-scrollbar-thumb{background:var(--bor)}
 .col-body.drag-over{background:rgba(127,209,174,.07);outline:2px dashed rgba(127,209,174,.5);outline-offset:-4px;border-radius:6px}
@@ -101,6 +129,7 @@ body{
 /* Cards */
 .card{background:var(--sur2);border:2px solid var(--bor);border-left:5px solid var(--col-b,#4b2f7a);border-radius:5px;padding:10px 11px;display:flex;flex-direction:column;gap:6px;position:relative;transition:box-shadow .13s,border-color .13s,transform .13s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .card:hover{box-shadow:0 5px 0 rgba(0,0,0,.4);transform:translateY(-2px);border-color:var(--col-b)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .card.is-dragging{opacity:.3}
 .card-top{display:flex;align-items:flex-start;gap:6px}
 .drag-h{font-size:12px;color:var(--bor);line-height:1;padding-top:2px;flex-shrink:0;cursor:grab;letter-spacing:-2px}
@@ -108,16 +137,18 @@ body{
 .card-title:hover{background:rgba(255,255,255,.06)}
 .card-title[contenteditable=true]{background:var(--bg2);outline:2px solid var(--acc);cursor:text}
 .del-btn{flex-shrink:0;width:20px;height:20px;border-radius:4px;border:none;background:transparent;color:var(--bor);font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:all .12s;padding:0;margin-top:1px}
-.card:hover .del-btn{opacity:1}
+.card:hover .del-btn,.card:focus-within .del-btn{opacity:1}
 .del-btn:hover{background:rgba(255,80,120,.25);color:var(--pink);transform:rotate(15deg)}
-.card-notes{font-size:11.5px;color:var(--mut);line-height:1.55;display:none;border-top:1px solid var(--bor);padding-top:6px;cursor:text;word-break:break-word;border-radius:3px;padding:6px 3px 1px;margin:0 -3px}
+/* 5.2 — visibility is driven by the `.open` class alone. The inline
+   `style.display` that used to shadow this rule is gone. */
+.card-notes{font-size:11.5px;color:var(--mut);line-height:1.55;display:none;border-top:1px solid var(--bor);cursor:text;word-break:break-word;white-space:pre-wrap;border-radius:3px;padding:6px 3px 1px;margin:0 -3px}
 .card.open .card-notes{display:block}
 .card-notes:hover{background:rgba(255,255,255,.05)}
 .card-notes[contenteditable=true]{background:var(--bg2);outline:2px solid var(--acc);padding:5px 6px;margin:0}
-.card-expand{font-size:9px;color:var(--bor);text-align:right;cursor:pointer;user-select:none;font-family:'Press Start 2P'}
+.card-expand{font-size:9px;color:var(--bor);text-align:right;cursor:pointer;user-select:none;font-family:'Press Start 2P';background:none;border:none;padding:2px 0;align-self:flex-end}
 .card-expand:hover{color:var(--mut)}
 /* Add column */
-.add-col-card{width:150px;flex-shrink:0;border-radius:6px;border:3px dashed var(--bor);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 12px;gap:8px;cursor:pointer;color:var(--mut);font-family:'Press Start 2P';font-size:8px;transition:all .15s;align-self:stretch;min-height:90px}
+.add-col-card{width:150px;flex-shrink:0;border-radius:6px;border:3px dashed var(--bor);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 12px;gap:8px;cursor:pointer;color:var(--mut);font-family:'Press Start 2P';font-size:8px;transition:all .15s;align-self:flex-start;min-height:90px}
 .add-col-card:hover{border-color:var(--acc);color:var(--acc);background:rgba(127,209,174,.06)}
 .add-col-card span.plus{font-size:24px;line-height:1}
 .add-col-form{width:210px;flex-shrink:0;border-radius:6px;border:3px solid var(--acc);background:var(--sur);padding:11px;display:flex;flex-direction:column;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.4);align-self:flex-start}
@@ -125,12 +156,43 @@ body{
 .add-col-form input:focus{border-color:var(--acc)}
 .add-col-form p{font-size:9px;color:var(--mut);font-family:'Press Start 2P'}
 .col-palette{display:flex;gap:6px;flex-wrap:wrap}
-.pal-swatch{width:22px;height:22px;border-radius:3px;cursor:pointer;border:3px solid transparent;transition:transform .1s}
+.pal-swatch{width:22px;height:22px;border-radius:3px;cursor:pointer;border:3px solid transparent;transition:transform .1s;padding:0}
 .pal-swatch.on{border-color:#fff;transform:scale(1.15)}
 .add-col-form-btns{display:flex;gap:6px}
 /* Toast */
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#0e0820;border:2px solid var(--pink);color:var(--txt);font-family:'DotGothic16';font-size:12px;padding:9px 16px;border-radius:5px;z-index:600;opacity:0;transition:all .25s;box-shadow:0 4px 0 rgba(0,0,0,.5);pointer-events:none}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#0e0820;border:2px solid var(--pink);color:var(--txt);font-family:'DotGothic16';font-size:12px;padding:9px 16px;border-radius:5px;z-index:600;opacity:0;transition:all .25s;box-shadow:0 4px 0 rgba(0,0,0,.5);pointer-events:none;display:flex;align-items:center;gap:12px}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.has-action{pointer-events:auto}
+.toast-action{font-family:'Press Start 2P';font-size:8px;padding:5px 9px;border-radius:4px;border:2px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap;flex-shrink:0}
+.toast-action:hover{background:var(--gold);color:#0e0820}
+/* Modal */
+.modal-back{position:fixed;inset:0;background:rgba(6,3,15,.72);z-index:700;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{width:100%;max-width:460px;max-height:82vh;background:var(--sur);border:3px solid var(--gold);border-radius:8px;box-shadow:0 8px 0 rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.modal h2{font-size:11px;color:var(--gold);padding:14px 16px;border-bottom:2px solid var(--bor);line-height:1.5;flex-shrink:0}
+.modal-body{padding:14px 16px;overflow-y:auto;font-size:12px;line-height:1.6;color:var(--txt);flex:1;min-height:0}
+.modal-body .report{font-family:'DotGothic16';white-space:pre-wrap;font-size:12px;line-height:1.7;margin:0}
+.modal-body .warn{color:var(--gold)}
+.modal-body .danger{color:var(--pink)}
+.modal-body .hint{color:var(--mut);font-size:11px}
+.modal-btns{display:flex;gap:8px;padding:12px 16px;border-top:2px solid var(--bor);flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.mbtn{font-family:'Press Start 2P';font-size:8px;padding:9px 12px;border-radius:4px;border:2px solid var(--bor);background:var(--sur2);color:var(--mut);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.mbtn:hover{color:#fff;border-color:var(--mut)}
+.mbtn.primary{background:var(--acc);color:#0e0820;border-color:var(--acc);box-shadow:0 3px 0 #4c8f75}
+.mbtn.destructive{border-color:var(--pink);color:var(--pink)}
+.mbtn.destructive:hover{background:#7a1e3a;color:#fff}
+/* Trash list */
+.trash-list{display:flex;flex-direction:column;gap:7px}
+.trash-row{display:flex;align-items:center;gap:9px;background:var(--sur2);border:2px solid var(--bor);border-radius:5px;padding:8px 10px}
+.trash-row .t-main{flex:1;min-width:0}
+.trash-row .t-title{font-size:12px;word-break:break-word}
+.trash-row .t-meta{font-size:10px;color:var(--mut);margin-top:2px}
+.trash-row .mbtn{padding:6px 9px;flex-shrink:0}
+.empty-note{color:var(--mut);font-size:12px;text-align:center;padding:14px 0}
+/* Fatal storage error */
+.fatal{max-width:560px;margin:60px auto;background:var(--sur);border:3px solid var(--pink);border-radius:8px;padding:20px;box-shadow:0 6px 0 rgba(0,0,0,.5)}
+.fatal h2{font-size:11px;color:var(--pink);margin-bottom:12px;line-height:1.6}
+.fatal p{font-size:12px;line-height:1.7;margin-bottom:10px}
+.fatal .modal-btns{border-top:none;padding:10px 0 0;justify-content:flex-start}
 /* Mascot */
 #mascot-wrap{position:fixed;right:18px;bottom:16px;z-index:500;width:118px;height:132px;pointer-events:none;user-select:none}
 #mascot-bubble{position:absolute;bottom:118px;right:4px;max-width:180px;background:#0e0820;border:2px solid var(--gold);color:var(--txt);font-family:'DotGothic16';font-size:11px;padding:7px 10px;border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transform:translateY(6px);transition:all .2s;pointer-events:none;white-space:normal;line-height:1.4}
@@ -160,44 +222,54 @@ body{
   .board{padding:10px;overflow-x:hidden}
   .board > .column{display:none;width:100% !important}
   .board > .column.m-on{display:flex}
-  .col-body{max-height:calc(100vh - 260px)}
+  .col-resize{display:none}
   #mascot-wrap{width:88px;height:100px;right:8px;bottom:8px}
   #mascot{width:70px;height:82px}
   #mascot-bubble{bottom:86px;font-size:10px;max-width:150px}
 }
+@media(prefers-reduced-motion:reduce){
+  #mascot{animation:none}
+  *{transition-duration:.01ms !important}
+}
 </style>
 </head>
 <body>
-<div class="hdr">
-  <div class="hdr-l">
-    <svg class="hdr-badge" viewBox="0 0 16 16" shape-rendering="crispEdges">
-      <rect width="16" height="16" fill="#0e0820"/>
-      <rect x="4" y="2" width="8" height="6" fill="#ffe0b0"/>
-      <rect x="3" y="1" width="10" height="2" fill="#3a2a55"/>
-      <rect x="3" y="2" width="10" height="1" fill="#ff6fb5"/>
-      <rect x="5" y="4" width="2" height="2" fill="#241542"/>
-      <rect x="9" y="4" width="2" height="2" fill="#241542"/>
-      <rect x="6" y="9" width="4" height="5" fill="#7fd1ae"/>
-      <rect x="11" y="3" width="1" height="10" fill="#cfefff"/>
-    </svg>
-    <div>
-      <h1 class="pix">KANBAN-<span class="sub">SAN</span></h1>
-      <p>Drag &#9783; to reorder &middot; Click to edit &middot; Delete = &#9876; slash &middot; Saved locally</p>
+<div class="chrome" id="chrome">
+  <div class="hdr">
+    <div class="hdr-l">
+      <svg class="hdr-badge" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect width="16" height="16" fill="#0e0820"/>
+        <rect x="4" y="2" width="8" height="6" fill="#ffe0b0"/>
+        <rect x="3" y="1" width="10" height="2" fill="#3a2a55"/>
+        <rect x="3" y="2" width="10" height="1" fill="#ff6fb5"/>
+        <rect x="5" y="4" width="2" height="2" fill="#241542"/>
+        <rect x="9" y="4" width="2" height="2" fill="#241542"/>
+        <rect x="6" y="9" width="4" height="5" fill="#7fd1ae"/>
+        <rect x="11" y="3" width="1" height="10" fill="#cfefff"/>
+      </svg>
+      <div>
+        <h1 class="pix">KANBAN-<span class="sub">SAN</span></h1>
+        <p>Drag &#9783; to reorder &middot; Click or press Enter to edit &middot; Space = notes &middot; Del = &#9876; slash, with undo &middot; Saved locally</p>
+      </div>
+    </div>
+    <div class="hdr-btns">
+      <button class="hbtn on" id="sfxBtn" onclick="toggleSfx()">SOUND: ON</button>
+      <button class="hbtn" onclick="showExport()">EXPORT</button>
+      <button class="hbtn" onclick="showImport()">IMPORT</button>
+      <button class="hbtn" id="trashBtn" onclick="showTrash()">TRASH</button>
+      <button class="hbtn danger" onclick="resetBoard()">RESET</button>
     </div>
   </div>
-  <div class="hdr-btns">
-    <button class="hbtn on" id="sfxBtn" onclick="toggleSfx()">SOUND: ON</button>
-    <button class="hbtn danger" onclick="resetBoard()">RESET</button>
-  </div>
+  <div class="summary" id="summary"></div>
+  <div class="tab-bar"><div class="tab-list" id="tabs"></div></div>
 </div>
-<div class="summary" id="summary"></div>
-<div class="tab-bar"><div class="tab-list" id="tabs"></div></div>
 <div class="board" id="board"></div>
 <div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept="application/json,.json" style="display:none">
 
 <div id="mascot-wrap">
-  <div id="mascot-bubble"></div>
-  <svg id="mascot" viewBox="0 0 48 56" shape-rendering="crispEdges" onclick="mascotPoke()">
+  <div id="mascot-bubble" role="status" aria-live="polite"></div>
+  <svg id="mascot" viewBox="0 0 48 56" shape-rendering="crispEdges" onclick="mascotPoke()" role="img" aria-label="Kanban-San">
     <g id="m-sword">
       <rect x="40" y="6" width="2" height="30" fill="#e8f6ff"/>
       <rect x="41" y="6" width="1" height="30" fill="#9fd8ff"/>
@@ -228,10 +300,17 @@ body{
     <rect x="24" y="49" width="7" height="3" fill="#241542"/>
     <g id="m-zzz" style="display:none"><text x="34" y="10" font-family="Press Start 2P" font-size="4" fill="#b39ddb">z</text><text x="38" y="6" font-family="Press Start 2P" font-size="5" fill="#b39ddb">Z</text></g>
     <g id="m-spark" style="display:none"><rect x="8" y="14" width="2" height="2" fill="#ffd166"/><rect x="38" y="16" width="2" height="2" fill="#ffd166"/><rect x="10" y="26" width="2" height="2" fill="#5ad1e6"/></g>
+    <g id="m-sweat" style="display:none"><rect x="34" y="11" width="2" height="3" fill="#5ad1e6"/><rect x="34" y="14" width="2" height="1" fill="#9fd8ff"/></g>
   </svg>
 </div>
 
 <script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Kanban-San
+   Tier 0 (data trust) + 1.11 (provenance) + Tier 5 (cheap fixes)
+   of docs/IMPROVEMENTS.md. Section numbers below map to that document.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 const PALETTE=[
   {b:'#7fd1ae',h:'#eafff6',bg:'#22503f'},
   {b:'#ffd166',h:'#fff6df',bg:'#5a4416'},
@@ -252,47 +331,317 @@ const DEFAULT_COLS=[
   {id:'idea', label:'💡 BACKLOG',        pi:5, width:262},
 ];
 const DEFAULT_CARDS=[
-  {id:'d1',col:'ship',title:'Core board engine',notes:'Drag & drop cards + columns, inline title/notes editing, localStorage persistence. The stage Kanban-San performs on.',priority:1},
+  {id:'d1',col:'ship',title:'Core board engine',notes:'Drag & drop cards + columns, inline title/notes editing, local persistence. The stage Kanban-San performs on.',priority:1},
   {id:'d2',col:'ship',title:'Responsive layout',notes:'Desktop multi-column board + mobile swipeable tabs. Works anywhere the idea strikes.',priority:2},
+  {id:'d3',col:'ship',title:'Undo, export/import, write integrity',notes:'Tier 0 of the backlog. Deletes go to a 50-card trash with a 6-second undo; boards export to JSON and Markdown; imports refuse to lose cards; every write is debounced, staged, versioned, and gated behind a completed first read.',priority:3},
   {id:'n1',col:'now',title:'Kanban-San mascot + emotes',notes:'Pixel samurai assistant who idle-bobs, blinks, cheers on your wins, and dozes when the board is quiet. She IS the product — the reason people pick this over a spreadsheet.',priority:1},
   {id:'n2',col:'now',title:'Sword-cut delete animation',notes:'Deleting a card triggers a katana slash — the card splits and falls away. Turns a throwaway action into a tiny hit of joy that people screenshot and share.',priority:2},
   {id:'n3',col:'now',title:'Pixel / anime visual theme',notes:'Retro pixel fonts, CRT-tinted palette, chunky drop-shadow borders. A signature look no other kanban has. First impression = "this is different."',priority:3},
   {id:'n4',col:'now',title:'Sound & juice (mutable)',notes:'Slash SFX, soft UI blips, victory jingle — with a one-tap mute. Game-feel applied to a productivity tool. Ship with a respectful default.',priority:4},
+  {id:'n5',col:'now',title:'File-backed storage (0.1)',notes:'One Markdown file per card with YAML frontmatter, plus board.yaml for columns. Blocked on the Tauri-vs-File-System-Access decision in Tier 3. The storage adapter seam is already in place, so this is a swap rather than a rewrite.',priority:5},
   {id:'x1',col:'next',title:'Character customization',notes:'Rename her, swap outfits & hair colors, unlock expressions. Ownership drives daily return visits — the character becomes "mine."',priority:1},
   {id:'x2',col:'next',title:'Milestone reactions',notes:'Clear a column → victory pose. Big backlog pile-up → worried face. WIP overload → sweatdrop. The board reacts to how you actually work.',priority:2},
   {id:'x3',col:'next',title:'Board themes & palettes',notes:'Seasonal and user-selectable skins beyond the default night theme. Sakura, dungeon, arcade. Fresh reasons to come back.',priority:3},
-  {id:'x4',col:'next',title:'Export / import (JSON)',notes:'Back up and move boards between devices manually. Table stakes and trust-builder before we ask anyone to store data in the cloud.',priority:4},
-  {id:'l1',col:'later',title:'Accounts + cloud sync',notes:'Boards follow you across devices. The big backend lift — unlocks everything social. Sequence carefully; don’t build it before people are hooked.',priority:1},
+  {id:'x4',col:'next',title:'Richer cards',notes:'Type badge, labels, due dates, priority, estimates, checklists, a detail panel. The most visible quality gap in a side-by-side screenshot.',priority:4},
+  {id:'l1',col:'later',title:'Folder sync (no accounts)',notes:'Drive / iCloud / Dropbox deliver multi-device and small-team collaboration with zero backend, no login, and no liability. Decide this against accounts before building either.',priority:1},
   {id:'l2',col:'later',title:'Shareable boards',notes:'View-only links first, then real-time collab. Sharing a delightful board IS the growth loop — friend sees Kanban-San, wants their own.',priority:2},
   {id:'l3',col:'later',title:'Multiple boards / workspaces',notes:'Move beyond one board — projects, life areas, work vs personal. Kanban-San greets you in each.',priority:3},
-  {id:'l4',col:'later',title:'Desktop app / new-tab extension',notes:'A native-feeling home. Replace the empty new-tab page with your board + mascot. Ambient daily presence.',priority:4},
+  {id:'l4',col:'later',title:'Desktop app (Tauri)',notes:'A 3–8MB binary instead of Electron’s 80–120MB. A downloadable binary reads as "real product" in a way a webpage does not.',priority:4},
   {id:'b1',col:'idea',title:'Achievements & streaks',notes:'Reward consistent use; Kanban-San levels up alongside you. Careful not to make it feel like a chore.',priority:1},
-  {id:'b2',col:'idea',title:'AI card assistant',notes:'Kanban-San offers to break a big card into subtasks, or nudges stale cards. Helpful, never naggy.',priority:2},
+  {id:'b2',col:'idea',title:'MCP server for local agents',notes:'A documented on-disk schema plus a small MCP server, so Claude Code and other local agents can read and write the board — and Kanban-San narrates what they did while you were away.',priority:2},
   {id:'b3',col:'idea',title:'Realtime multiplayer',notes:'Two people, one board — their mascots interact. High effort, high delight. Depends on accounts + sync.',priority:3},
   {id:'b4',col:'idea',title:'Voice lines & seasonal events',notes:'Personality depth, holiday outfits, limited-time reactions. Long-tail retention flavor.',priority:4},
 ];
-const LS_COLS='ksan_cols_v1', LS_CARDS='ksan_cards_v1', LS_MISC='ksan_misc_v1';
-let columns=[], cards=[], collapsed={}, mobileCol='', sfxOn=true;
+
+/* ───────────────────────────────────────────────────────────────────────────
+   0.4 — STORAGE ADAPTER
+   Everything above the adapter speaks in whole documents. Swapping in the
+   file-backed store of 0.1 means replacing this object and nothing else.
+   `write()` stages to a scratch key before touching the live document: that is
+   the honest localStorage analogue of write-to-temp-then-rename. It is not
+   atomic — nothing in localStorage is — but a quota failure throws on the
+   staging key, so an oversized write can no longer half-destroy a good board.
+   ─────────────────────────────────────────────────────────────────────────── */
+const SCHEMA_VERSION=2;
+const DOC_KEY='ksan_doc_v2';
+const TMP_KEY='ksan_doc_v2__staging';
+const LEGACY={cols:'ksan_cols_v1',cards:'ksan_cards_v1',misc:'ksan_misc_v1'};
+
+const store={
+  /** @returns {{present:boolean, doc:object|null, error:Error|null}} */
+  read(){
+    let raw=null;
+    try{ raw=localStorage.getItem(DOC_KEY); }
+    catch(err){ return {present:false,doc:null,error:err}; }
+    if(raw===null){
+      // No committed document. A staging key surviving here means a previous
+      // write was interrupted between stage and commit — prefer it to nothing.
+      try{ raw=localStorage.getItem(TMP_KEY); }catch(err){}
+      if(raw===null) return {present:false,doc:null,error:null};
+    }
+    try{ return {present:true,doc:JSON.parse(raw),error:null}; }
+    catch(err){ return {present:true,doc:null,error:err}; }
+  },
+  write(doc){
+    const json=JSON.stringify(doc);
+    try{
+      localStorage.setItem(TMP_KEY,json);
+      localStorage.setItem(DOC_KEY,json);
+      localStorage.removeItem(TMP_KEY);
+      return true;
+    }catch(err){
+      console.error('[kanban-san] save failed',err);
+      toast('⚠ Save failed — export a backup now.');
+      return false;
+    }
+  },
+  clear(){
+    [DOC_KEY,TMP_KEY,LEGACY.cols,LEGACY.cards,LEGACY.misc].forEach(k=>{
+      try{ localStorage.removeItem(k); }catch(err){}
+    });
+  },
+  raw(){ try{ return localStorage.getItem(DOC_KEY)||localStorage.getItem(TMP_KEY)||''; }catch(err){ return ''; } },
+};
+
+/* ───────────────────────────────────────────────────────────────────────────
+   STATE
+   ─────────────────────────────────────────────────────────────────────────── */
+let columns=[], cards=[], trash=[];
+let collapsed={}, mobileCol='', sfxOn=true, identity='you';
 let dragColId=null, cardDragId=null, colDragReady=false;
+
+/* 0.7 guard 1 — one boolean gating every write. Nothing may persist until the
+   first read has completed, or the app replaces a real board with placeholders. */
+let firstReadDone=false;
+
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
-function load(){
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function nowISO(){return new Date().toISOString();}
+function me(){return identity||'you';}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function byPriority(a,b){return (a.priority||99)-(b.priority||99);}
+function colLabel(id){return columns.find(c=>c.id===id)?.label||id;}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   1.11 — PROVENANCE
+   Cheap to add now, impossible to backfill later. Nothing renders these yet
+   beyond a hover tooltip; they exist so 4.7 and Tier 6 are possible at all.
+   `movedBy` stores column LABELS, not ids, so the record stays readable after
+   a column is renamed or deleted.
+   ─────────────────────────────────────────────────────────────────────────── */
+function withProvenance(c,who){
+  c.createdAt=c.createdAt||nowISO();
+  c.addedBy=c.addedBy||who||'seed';
+  c.updatedAt=c.updatedAt||c.createdAt;
+  c.updatedBy=c.updatedBy||c.addedBy;
+  if(!('movedBy' in c))c.movedBy=null;
+  return c;
+}
+function stamp(card){card.updatedAt=nowISO();card.updatedBy=me();return card;}
+function provenanceTitle(c){
+  const parts=[];
+  if(c.addedBy)parts.push('Added by '+c.addedBy);
+  if(c.movedBy)parts.push(`Moved by ${c.movedBy.by}: ${c.movedBy.from} → ${c.movedBy.to}`);
+  if(c.updatedBy)parts.push('Last edited by '+c.updatedBy+' · '+shortDate(c.updatedAt));
+  return parts.join('\n');
+}
+function shortDate(iso){
+  if(!iso)return '—';
+  const d=new Date(iso); if(isNaN(d))return '—';
+  return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   0.4 — DEBOUNCED, VERSIONED PERSISTENCE
+   A drag fires one write when it settles, not one per frame.
+   ─────────────────────────────────────────────────────────────────────────── */
+const WRITE_DEBOUNCE_MS=500;
+let _writeTimer=null,_dirty=false;
+
+function buildDoc(){
+  return {
+    schemaVersion:SCHEMA_VERSION,
+    savedAt:nowISO(),
+    columns,cards,trash,
+    misc:{collapsed,mobileCol,sfxOn,identity},
+  };
+}
+function persist(){
+  if(!firstReadDone){
+    // 0.7 guards 1 and 3: single writes and batch mutations block on the same flag.
+    console.warn('[kanban-san] write blocked: first read has not completed');
+    return;
+  }
+  _dirty=true;
+  clearTimeout(_writeTimer);
+  _writeTimer=setTimeout(flush,WRITE_DEBOUNCE_MS);
+}
+function flush(){
+  clearTimeout(_writeTimer);_writeTimer=null;
+  if(!firstReadDone||!_dirty)return;
+  if(store.write(buildDoc()))_dirty=false;
+}
+window.addEventListener('pagehide',flush);
+window.addEventListener('beforeunload',flush);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
+
+/* ───────────────────────────────────────────────────────────────────────────
+   MIGRATION + BOOT
+   ─────────────────────────────────────────────────────────────────────────── */
+function migrate(doc){
+  const v=doc.schemaVersion||1;
+  if(v>SCHEMA_VERSION){
+    // Written by a newer build. Refuse to silently downgrade it.
+    throw new Error('This board was saved by a newer version of Kanban-San (schema '+v+').');
+  }
+  if(v<2){
+    (doc.cards||[]).forEach(c=>withProvenance(c,'migrated'));
+    doc.trash=doc.trash||[];
+    doc.schemaVersion=2;
+  }
+  return doc;
+}
+function readLegacy(){
   try{
-    columns=JSON.parse(localStorage.getItem(LS_COLS))||JSON.parse(JSON.stringify(DEFAULT_COLS));
-    cards  =JSON.parse(localStorage.getItem(LS_CARDS))||JSON.parse(JSON.stringify(DEFAULT_CARDS));
-    const misc=JSON.parse(localStorage.getItem(LS_MISC)||'{}');
-    collapsed=misc.collapsed||{}; mobileCol=misc.mobileCol||(columns[1]?.id||columns[0]?.id||'');
-    if(typeof misc.sfxOn==='boolean') sfxOn=misc.sfxOn;
-  }catch(e){columns=JSON.parse(JSON.stringify(DEFAULT_COLS));cards=JSON.parse(JSON.stringify(DEFAULT_CARDS));}
+    const rawCols=localStorage.getItem(LEGACY.cols),rawCards=localStorage.getItem(LEGACY.cards);
+    if(rawCols===null&&rawCards===null)return null;
+    const m=JSON.parse(localStorage.getItem(LEGACY.misc)||'{}');
+    return {
+      schemaVersion:1,
+      columns:rawCols?JSON.parse(rawCols):clone(DEFAULT_COLS),
+      cards:rawCards?JSON.parse(rawCards):[],
+      trash:[],
+      misc:{collapsed:m.collapsed||{},mobileCol:m.mobileCol||'',sfxOn:typeof m.sfxOn==='boolean'?m.sfxOn:true},
+    };
+  }catch(err){
+    return {error:err};
+  }
 }
-function saveCols(){localStorage.setItem(LS_COLS,JSON.stringify(columns));}
-function saveCards(){localStorage.setItem(LS_CARDS,JSON.stringify(cards));}
-function saveMisc(){localStorage.setItem(LS_MISC,JSON.stringify({collapsed,mobileCol,sfxOn}));}
-function resetBoard(){
-  if(!confirm('Reset the board back to the Kanban-San roadmap?'))return;
-  [LS_COLS,LS_CARDS,LS_MISC].forEach(k=>localStorage.removeItem(k));
-  columns=JSON.parse(JSON.stringify(DEFAULT_COLS));cards=JSON.parse(JSON.stringify(DEFAULT_CARDS));
-  collapsed={};mobileCol=columns[1]?.id||'';renderBoard();mascot.say("Fresh board! Let's build.",'cheer');
+function adopt(doc){
+  columns=Array.isArray(doc.columns)&&doc.columns.length?doc.columns:clone(DEFAULT_COLS);
+  cards=Array.isArray(doc.cards)?doc.cards:[];
+  trash=Array.isArray(doc.trash)?doc.trash:[];
+  const m=doc.misc||{};
+  collapsed=m.collapsed||{};
+  sfxOn=typeof m.sfxOn==='boolean'?m.sfxOn:true;
+  identity=m.identity||'you';
+  mobileCol=m.mobileCol||columns[1]?.id||columns[0]?.id||'';
+  if(!columns.some(c=>c.id===mobileCol))mobileCol=columns[0]?.id||'';
+  cards.forEach(c=>withProvenance(c));
 }
+function boot(){
+  const r=store.read();
+
+  // 0.7 guard 2 — seed ONLY when the stored board is confirmed absent.
+  // A read that failed is not an empty board, and painting defaults over it
+  // would make placeholder content look like the real thing.
+  if(r.present&&!r.doc){ renderFatal(r.error,'The saved board could not be parsed.'); return; }
+  if(r.present){
+    try{ adopt(migrate(r.doc)); }
+    catch(err){ renderFatal(err,'The saved board could not be loaded.'); return; }
+    firstReadDone=true;
+  }else{
+    const legacy=readLegacy();
+    if(legacy&&legacy.error){ renderFatal(legacy.error,'A board from an older version is present but unreadable.'); return; }
+    if(legacy){
+      adopt(migrate(legacy));
+      firstReadDone=true;
+      flushNow();                       // commit the migration immediately
+      console.info('[kanban-san] migrated a v1 board; the old keys were left in place as a backstop');
+    }else{
+      adopt({columns:clone(DEFAULT_COLS),cards:clone(DEFAULT_CARDS).map(c=>withProvenance(c,'seed'))});
+      firstReadDone=true;
+      flushNow();
+    }
+  }
+
+  syncSfxButton();
+  renderBoard();
+  if(window.innerWidth<=860)syncMobileTabs();
+  setTimeout(()=>mascot.say("Konnichiwa! I'm Kanban-San. Drag a card to Shipped, or hit × to watch me slice. ⚔",'cheer',5200),700);
+}
+function flushNow(){_dirty=true;flush();}
+
+function renderFatal(err,headline){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  board.style.display='block';
+  board.style.overflowY='auto';
+  const box=document.createElement('div');box.className='fatal';
+  const h=document.createElement('h2');h.className='pix';h.textContent='⚠ '+headline;
+  const p1=document.createElement('p');
+  p1.textContent='Nothing has been overwritten. Kanban-San will not write to storage until this is resolved, so your data is exactly as it was.';
+  const p2=document.createElement('p');p2.className='hint';
+  p2.textContent=String(err&&err.message||err||'Unknown error');
+  const btns=document.createElement('div');btns.className='modal-btns';
+  const b1=document.createElement('button');b1.className='mbtn primary';b1.textContent='DOWNLOAD RAW DATA';
+  b1.onclick=()=>download('kanban-san-recovered-'+fileStamp()+'.json',store.raw()||'{}');
+  const b2=document.createElement('button');b2.className='mbtn destructive';b2.textContent='START FRESH';
+  b2.onclick=async()=>{
+    const ok=await confirmModal('Start fresh?','This discards the unreadable board. Download the raw data first if you have not already.','START FRESH');
+    if(!ok)return;
+    store.clear();location.reload();
+  };
+  btns.append(b1,b2);
+  box.append(h,p1,p2,btns);
+  board.appendChild(box);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   MODAL + TOAST
+   ─────────────────────────────────────────────────────────────────────────── */
+function modal({title,body,buttons}){
+  return new Promise(resolve=>{
+    const back=document.createElement('div');back.className='modal-back';
+    const box=document.createElement('div');box.className='modal';
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+    const h=document.createElement('h2');h.className='pix';h.textContent=title;
+    const bodyEl=document.createElement('div');bodyEl.className='modal-body';
+    bodyEl.append(body);
+    const btnRow=document.createElement('div');btnRow.className='modal-btns';
+    const close=v=>{document.removeEventListener('keydown',onKey,true);back.remove();resolve(v);};
+    (buttons||[{label:'CLOSE',value:null}]).forEach(b=>{
+      const el=document.createElement('button');
+      el.className='mbtn'+(b.cls?' '+b.cls:'');el.textContent=b.label;
+      el.onclick=()=>close(b.value);
+      btnRow.appendChild(el);
+    });
+    const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();close(null);}};
+    document.addEventListener('keydown',onKey,true);
+    back.onclick=e=>{if(e.target===back)close(null);};
+    box.append(h,bodyEl,btnRow);back.appendChild(box);document.body.appendChild(back);
+    (btnRow.querySelector('.primary')||btnRow.querySelector('.mbtn'))?.focus();
+    modal._close=close;
+  });
+}
+function reportEl(text){const p=document.createElement('p');p.className='report';p.textContent=text;return p;}
+function confirmModal(title,text,confirmLabel,cls){
+  return modal({title,body:reportEl(text),buttons:[
+    {label:'CANCEL',value:false},
+    {label:confirmLabel||'OK',value:true,cls:cls||'primary'},
+  ]});
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.remove('has-action');t.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+/* 0.2 — the undo affordance. The slash stays; the data loss does not. */
+function toastAction(msg,label,fn,ms){
+  const t=document.getElementById('toast');
+  t.textContent='';
+  const span=document.createElement('span');span.textContent=msg;
+  const btn=document.createElement('button');btn.className='toast-action';btn.textContent=label;
+  btn.onclick=()=>{clearTimeout(toast._t);t.classList.remove('show','has-action');fn();};
+  t.append(span,btn);
+  t.classList.add('show','has-action');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>t.classList.remove('show','has-action'),ms||6000);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   SOUND
+   ─────────────────────────────────────────────────────────────────────────── */
 let AC=null;
 function beep(type){
   if(!sfxOn)return;
@@ -304,10 +653,28 @@ function beep(type){
     else if(type==='add'){mk(520,0,.08,.05);mk(780,.06,.16,.05);}
     else if(type==='cheer'){mk(660,0,.1,.05);mk(880,.09,.2,.05);mk(1180,.18,.34,.05);}
     else if(type==='poke'){mk(880,0,.07,.04,'triangle');}
+    else if(type==='undo'){mk(700,0,.09,.05,'triangle');mk(480,.07,.2,.05,'triangle');}
     else mk(440,0,.08,.04);
   }catch(e){}
 }
-function toggleSfx(){sfxOn=!sfxOn;saveMisc();const b=document.getElementById('sfxBtn');b.textContent='SOUND: '+(sfxOn?'ON':'OFF');b.classList.toggle('on',sfxOn);if(sfxOn)beep('poke');}
+function syncSfxButton(){
+  const b=document.getElementById('sfxBtn');
+  b.textContent='SOUND: '+(sfxOn?'ON':'OFF');
+  b.classList.toggle('on',sfxOn);
+}
+function toggleSfx(){sfxOn=!sfxOn;persist();syncSfxButton();if(sfxOn)beep('poke');}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   MASCOT
+   5.1 — `moodCheck()` used to fire only when `cards.length === 0`, so the sleep
+   state was effectively dead. It now maps real board states to a *base* mood,
+   and transient emotes fall back to that base instead of to a hardcoded idle.
+   ─────────────────────────────────────────────────────────────────────────── */
+let baseMood='idle';
+let lastActivity=Date.now();
+const IDLE_SLEEP_MS=20*60*1000;
+const PILEUP=10;
+
 const mascot={
   bubbleEl(){return document.getElementById('mascot-bubble');},
   el(){return document.getElementById('mascot');},
@@ -318,36 +685,168 @@ const mascot={
     if(emote)this.express(emote);
   },
   express(e){
-    const zzz=document.getElementById('m-zzz'),spark=document.getElementById('m-spark'),mouth=document.getElementById('m-mouth');
-    const eyeL=document.getElementById('eyeL'),eyeR=document.getElementById('eyeR');
-    zzz.style.display='none';spark.style.display='none';
+    const zzz=document.getElementById('m-zzz'),spark=document.getElementById('m-spark'),
+          sweat=document.getElementById('m-sweat'),mouth=document.getElementById('m-mouth'),
+          eyeL=document.getElementById('eyeL'),eyeR=document.getElementById('eyeR');
+    if(!zzz)return;
+    zzz.style.display='none';spark.style.display='none';sweat.style.display='none';
+    const openEyes=()=>{
+      eyeL.innerHTML='<rect x="18" y="14" width="3" height="4" fill="#2a1b47"/><rect x="18" y="14" width="1" height="1" fill="#cfefff"/>';
+      eyeR.innerHTML='<rect x="27" y="14" width="3" height="4" fill="#2a1b47"/><rect x="27" y="14" width="1" height="1" fill="#cfefff"/>';
+    };
     const el=this.el();
-    if(e==='cheer'){spark.style.display='';mouth.innerHTML='<rect x="21" y="21" width="6" height="2" fill="#a05070"/><rect x="22" y="23" width="4" height="1" fill="#ff9db8"/>';el.classList.remove('cheer');void el.offsetWidth;el.classList.add('cheer');beep('cheer');}
-    else if(e==='sleep'){zzz.style.display='';mouth.innerHTML='<rect x="22" y="21" width="3" height="1" fill="#a05070"/>';eyeL.innerHTML='<rect x="18" y="16" width="3" height="1" fill="#2a1b47"/>';eyeR.innerHTML='<rect x="27" y="16" width="3" height="1" fill="#2a1b47"/>';}
-    else{mouth.innerHTML='<rect x="22" y="21" width="4" height="1" fill="#a05070"/>';eyeL.innerHTML='<rect x="18" y="14" width="3" height="4" fill="#2a1b47"/><rect x="18" y="14" width="1" height="1" fill="#cfefff"/>';eyeR.innerHTML='<rect x="27" y="14" width="3" height="4" fill="#2a1b47"/><rect x="27" y="14" width="1" height="1" fill="#cfefff"/>';}
-    clearTimeout(this._expT);if(e&&e!=='idle'&&e!=='sleep'){this._expT=setTimeout(()=>this.express('idle'),1400);}
+    if(e==='cheer'){
+      spark.style.display='';openEyes();
+      mouth.innerHTML='<rect x="21" y="21" width="6" height="2" fill="#a05070"/><rect x="22" y="23" width="4" height="1" fill="#ff9db8"/>';
+      el.classList.remove('cheer');void el.offsetWidth;el.classList.add('cheer');beep('cheer');
+    }else if(e==='sleep'){
+      zzz.style.display='';
+      mouth.innerHTML='<rect x="22" y="21" width="3" height="1" fill="#a05070"/>';
+      eyeL.innerHTML='<rect x="18" y="16" width="3" height="1" fill="#2a1b47"/>';
+      eyeR.innerHTML='<rect x="27" y="16" width="3" height="1" fill="#2a1b47"/>';
+    }else if(e==='worry'){
+      sweat.style.display='';openEyes();
+      mouth.innerHTML='<rect x="21" y="22" width="2" height="1" fill="#a05070"/><rect x="23" y="21" width="2" height="1" fill="#a05070"/><rect x="25" y="22" width="2" height="1" fill="#a05070"/>';
+    }else{
+      openEyes();
+      mouth.innerHTML='<rect x="22" y="21" width="4" height="1" fill="#a05070"/>';
+    }
+    clearTimeout(this._expT);
+    if(e&&e!==baseMood&&e!=='sleep'&&e!=='worry'){
+      this._expT=setTimeout(()=>this.express(baseMood),1400);
+    }
   },
   dash(){const el=this.el();el.classList.remove('dash');void el.offsetWidth;el.classList.add('dash');setTimeout(()=>el.classList.remove('dash'),440);},
 };
-function mascotPoke(){beep('poke');const lines=["Yosh! What's next?","One card at a time~","I'll guard your backlog.","Point me at something to slice. ⚔","Ganbatte! You've got this."];mascot.say(lines[Math.floor(Math.random()*lines.length)],'cheer');}
-setInterval(()=>{const m=document.getElementById('mascot');if(!m)return;if(document.getElementById('m-zzz').style.display!=='none')return;m.classList.add('mascot-blink');setTimeout(()=>m.classList.remove('mascot-blink'),120);},3200+Math.random()*1500);
-function moodCheck(){if(cards.length===0){mascot.express('sleep');}}
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1800);}
+function mascotPoke(){
+  beep('poke');
+  const lines=["Yosh! What's next?","One card at a time~","I'll guard your backlog.","Point me at something to slice. ⚔","Ganbatte! You've got this."];
+  mascot.say(lines[Math.floor(Math.random()*lines.length)],'cheer');
+}
+setInterval(()=>{
+  const m=document.getElementById('mascot');if(!m)return;
+  if(document.getElementById('m-zzz').style.display!=='none')return;
+  m.classList.add('mascot-blink');setTimeout(()=>m.classList.remove('mascot-blink'),120);
+},3200+Math.random()*1500);
+
+function moodCheck(){
+  let mood='idle';
+  if(!cards.length)mood='sleep';
+  else if(Date.now()-lastActivity>IDLE_SLEEP_MS)mood='sleep';
+  else if(columns.some(col=>cards.filter(c=>c.col===col.id).length>=PILEUP))mood='worry';
+  if(mood===baseMood)return;
+  baseMood=mood;
+  mascot.express(baseMood);
+}
+function noteActivity(){
+  const wasAsleep=baseMood==='sleep';
+  lastActivity=Date.now();
+  if(wasAsleep)moodCheck();
+}
+document.addEventListener('pointerdown',noteActivity,{passive:true});
+document.addEventListener('keydown',noteActivity,{passive:true});
+setInterval(moodCheck,60*1000);
+
+/* ───────────────────────────────────────────────────────────────────────────
+   5.6 / 5.3 — one editable-text implementation
+   Normalizing on WRITE (and re-reading the stored value straight back into the
+   DOM) means the edit view and the render view can never disagree — which is
+   what the old esc()-on-read / textContent-on-write pairing could not promise.
+   Keyboard: Enter or F2 starts an edit, Escape abandons it.
+   ─────────────────────────────────────────────────────────────────────────── */
+function normalizeText(s,multiline){
+  const t=(s||'').replace(/\r\n?/g,'\n').replace(/ /g,' ');
+  return multiline ? t.replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()
+                   : t.replace(/\s+/g,' ').trim();
+}
+function selectAll(el){
+  const r=document.createRange();r.selectNodeContents(el);
+  const s=getSelection();s.removeAllRanges();s.addRange(r);
+}
+function makeEditable(el,{get,set,multiline,tabStop}){
+  const dragHost=el.closest('[draggable]');
+  const start=()=>{
+    if(el.isContentEditable)return;
+    if(dragHost)dragHost.draggable=false;   // contenteditable and HTML5 drag fight
+    el.contentEditable='true';el.focus();selectAll(el);
+  };
+  const stop=()=>{
+    el.contentEditable='false';
+    if(dragHost)dragHost.draggable=true;
+  };
+  // A card is one tab stop that owns its controls, not four nested ones.
+  el.tabIndex=tabStop===false?-1:0;
+  el.addEventListener('click',e=>{e.stopPropagation();start();});
+  el.addEventListener('dblclick',e=>{e.stopPropagation();start();});
+  el.addEventListener('paste',e=>{
+    e.preventDefault();
+    const t=(e.clipboardData||window.clipboardData).getData('text/plain');
+    document.execCommand('insertText',false,t);   // plain text only, never markup
+  });
+  el.addEventListener('keydown',e=>{
+    if(!el.isContentEditable){
+      if(e.key==='Enter'||e.key==='F2'){e.preventDefault();e.stopPropagation();start();}
+      return;
+    }
+    e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();stop();el.textContent=get();el.blur();returnFocus();}
+    else if(e.key==='Enter'&&!multiline){e.preventDefault();el.blur();returnFocus();}
+  });
+  // Finishing an edit by keyboard hands focus back to the card, not to nowhere.
+  const returnFocus=()=>{if(tabStop===false)el.closest('.card')?.focus();};
+  el.addEventListener('blur',()=>{
+    if(!el.isContentEditable)return;
+    stop();
+    set(normalizeText(el.textContent,multiline));
+    el.textContent=get();   // the store is the single source of truth for the DOM
+  });
+  return {start};
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   SUMMARY / TABS
+   ─────────────────────────────────────────────────────────────────────────── */
 function updateSummary(){
   const el=document.getElementById('summary');
   el.innerHTML=columns.map(col=>{
-    const n=cards.filter(c=>c.col===col.id).length;const p=PALETTE[col.pi%PALETTE.length];
+    const n=cards.filter(c=>c.col===col.id).length;
+    const p=PALETTE[col.pi%PALETTE.length];
     const label=col.label.replace(/^\S+\s/,'');
     return `<div class="sum-grp"><div class="sum-dot" style="background:${p.b}"></div><span class="sum-n">${n}</span><span>${esc(label)}</span></div>`;
   }).join('<div class="sum-sep"></div>');
+  const tb=document.getElementById('trashBtn');
+  tb.innerHTML=trash.length?'TRASH <span class="badge">'+trash.length+'</span>':'TRASH';
 }
+function initTabs(){
+  const bar=document.getElementById('tabs');if(!bar)return;
+  bar.innerHTML=columns.map(col=>`<button class="tab${col.id===mobileCol?' on':''}" data-col="${col.id}" onclick="switchTab('${col.id}')">${esc(col.label)}</button>`).join('');
+}
+function switchTab(colId){
+  mobileCol=colId;
+  if(collapsed[colId]){collapsed[colId]=false;document.getElementById('col-'+colId)?.classList.remove('collapsed');}
+  persist();syncMobileTabs();
+}
+function syncMobileTabs(){
+  if(window.innerWidth>860)return;
+  document.querySelectorAll('.board > .column').forEach(c=>c.classList.remove('m-on'));
+  document.getElementById('col-'+mobileCol)?.classList.add('m-on');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.col===mobileCol));
+}
+window.addEventListener('resize',()=>{
+  if(window.innerWidth<=860)syncMobileTabs();
+  else document.querySelectorAll('.board > .column').forEach(c=>c.classList.remove('m-on'));
+});
+
+/* ───────────────────────────────────────────────────────────────────────────
+   COLUMNS
+   ─────────────────────────────────────────────────────────────────────────── */
 let addColPaletteIdx=2;
 function showAddColForm(){
   document.getElementById('add-col-form-el')?.remove();
-  let selPi=addColPaletteIdx%PALETTE.length;
+  const selPi=addColPaletteIdx%PALETTE.length;
   const form=document.createElement('div');form.className='add-col-form';form.id='add-col-form-el';
-  form.innerHTML=`<input id="add-col-name" placeholder="Column name…" autocomplete="off" maxlength="40">
-    <p>COLOR</p><div class="col-palette">${PALETTE.map((p,i)=>`<div class="pal-swatch${i===selPi?' on':''}" data-i="${i}" style="background:${p.b}" onclick="selectPalette(${i},this)"></div>`).join('')}</div>
+  form.innerHTML=`<input id="add-col-name" placeholder="Column name…" autocomplete="off" maxlength="40" aria-label="Column name">
+    <p>COLOR</p><div class="col-palette">${PALETTE.map((p,i)=>`<button class="pal-swatch${i===selPi?' on':''}" data-i="${i}" style="background:${p.b}" aria-label="Color ${i+1}" onclick="selectPalette(${i},this)"></button>`).join('')}</div>
     <div class="add-col-form-btns"><button class="add-save" onclick="commitAddCol()">ADD</button><button class="add-cancel" onclick="cancelAddCol()">CANCEL</button></div>`;
   const addBtn=document.getElementById('add-col-btn');
   document.getElementById('board').insertBefore(form,addBtn);
@@ -355,50 +854,179 @@ function showAddColForm(){
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')commitAddCol();if(e.key==='Escape')cancelAddCol();});
   form._selPi=selPi;
 }
-function selectPalette(i,el){document.querySelectorAll('.pal-swatch').forEach(s=>s.classList.remove('on'));el.classList.add('on');document.getElementById('add-col-form-el')._selPi=i;}
+function selectPalette(i,el){
+  document.querySelectorAll('.pal-swatch').forEach(s=>s.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('add-col-form-el')._selPi=i;
+}
 function commitAddCol(){
-  const form=document.getElementById('add-col-form-el');const name=document.getElementById('add-col-name').value.trim();
+  const form=document.getElementById('add-col-form-el');
+  const name=normalizeText(document.getElementById('add-col-name').value,false);
   if(!name){cancelAddCol();return;}
   const pi=form?._selPi??addColPaletteIdx;addColPaletteIdx=(pi+1)%PALETTE.length;
-  columns.push({id:uid(),label:name,pi,width:280});saveCols();form?.remove();renderBoard();mascot.say('New lane opened!','cheer');
+  columns.push({id:uid(),label:name,pi,width:280});
+  persist();form?.remove();renderBoard();mascot.say('New lane opened!','cheer');
 }
 function cancelAddCol(){document.getElementById('add-col-form-el')?.remove();}
-function deleteCol(colId){
-  const colCards=cards.filter(c=>c.col===colId);const colLabel=columns.find(c=>c.id===colId)?.label||'';
-  if(colCards.length){if(!confirm(`"${colLabel}" has ${colCards.length} card(s). Delete them too?`))return;cards=cards.filter(c=>c.col!==colId);saveCards();}
-  columns=columns.filter(c=>c.id!==colId);saveCols();
-  if(collapsed[colId]){delete collapsed[colId];saveMisc();}
-  renderBoard();
+
+async function deleteCol(colId){
+  const col=columns.find(c=>c.id===colId);if(!col)return;
+  const colCards=cards.filter(c=>c.col===colId);
+  if(columns.length===1){toast('The last column stays.');return;}
+  const msg=colCards.length
+    ? `"${col.label}" holds ${colCards.length} card${colCards.length===1?'':'s'}.\n\nThe column is removed and its cards move to Trash, where you can restore them.`
+    : `Delete the empty column "${col.label}"?`;
+  if(!await confirmModal('Delete column',msg,'DELETE','destructive'))return;
+  colCards.forEach(c=>toTrash(c,col.label));
+  cards=cards.filter(c=>c.col!==colId);
+  columns=columns.filter(c=>c.id!==colId);
+  if(collapsed[colId])delete collapsed[colId];
+  if(mobileCol===colId)mobileCol=columns[0]?.id||'';
+  persist();renderBoard();moodCheck();
+  if(colCards.length)toast(colCards.length+' card'+(colCards.length===1?'':'s')+' moved to Trash.');
 }
-function renameCol(colId,newLabel){const col=columns.find(c=>c.id===colId);if(col&&newLabel.trim()){col.label=newLabel.trim();saveCols();updateSummary();initTabs();}}
-function toggleColCollapse(colId){collapsed[colId]=!collapsed[colId];saveMisc();document.getElementById('col-'+colId)?.classList.toggle('collapsed',!!collapsed[colId]);}
+function renameCol(colId,newLabel){
+  const col=columns.find(c=>c.id===colId);
+  if(col&&newLabel){col.label=newLabel;persist();updateSummary();initTabs();syncMobileTabs();}
+}
+function toggleColCollapse(colId){
+  collapsed[colId]=!collapsed[colId];persist();
+  document.getElementById('col-'+colId)?.classList.toggle('collapsed',!!collapsed[colId]);
+}
+
+/* 5.7 / 2.12 — column resize. Also the clearest demonstration of why 0.4's
+   debounce matters: the drag repaints every frame and writes once. */
+function initColResize(handle,colEl,col){
+  const MIN=180,MAX=680;
+  let startX=0,startW=0,active=false;
+  handle.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();
+    active=true;startX=e.clientX;startW=colEl.offsetWidth;
+    handle.setPointerCapture(e.pointerId);handle.classList.add('active');
+  });
+  handle.addEventListener('pointermove',e=>{
+    if(!active)return;
+    const w=Math.max(MIN,Math.min(MAX,startW+(e.clientX-startX)));
+    colEl.style.width=w+'px';
+  });
+  const end=e=>{
+    if(!active)return;
+    active=false;handle.classList.remove('active');
+    try{handle.releasePointerCapture(e.pointerId);}catch(err){}
+    col.width=colEl.offsetWidth;persist();
+  };
+  handle.addEventListener('pointerup',end);
+  handle.addEventListener('pointercancel',end);
+  handle.addEventListener('keydown',e=>{
+    const step=e.shiftKey?40:12;
+    let w=null;
+    if(e.key==='ArrowLeft')w=colEl.offsetWidth-step;
+    else if(e.key==='ArrowRight')w=colEl.offsetWidth+step;
+    if(w===null)return;
+    e.preventDefault();
+    col.width=Math.max(MIN,Math.min(MAX,w));
+    colEl.style.width=col.width+'px';persist();
+  });
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   CARDS
+   ─────────────────────────────────────────────────────────────────────────── */
 function showAddCardForm(colId){
   document.querySelectorAll('.add-form').forEach(f=>f.remove());
   const form=document.createElement('div');form.className='add-form';form.id='add-form-'+colId;
-  form.innerHTML=`<input id="add-card-title-${colId}" placeholder="Goal or idea…" autocomplete="off" maxlength="200">
-    <textarea id="add-card-notes-${colId}" placeholder="Notes (optional)…" rows="2"></textarea>
+  form.innerHTML=`<input id="add-card-title-${colId}" placeholder="Goal or idea…" autocomplete="off" maxlength="200" aria-label="Card title">
+    <textarea id="add-card-notes-${colId}" placeholder="Notes (optional)…" rows="2" aria-label="Card notes"></textarea>
     <div class="add-form-btns"><button class="add-save" onclick="commitAddCard('${colId}')">ADD</button><button class="add-cancel" onclick="cancelAddCard('${colId}')">CANCEL</button></div>`;
-  const body=document.getElementById('cards-'+colId);body.insertBefore(form,body.firstChild);
+  const body=document.getElementById('cards-'+colId);
+  body.insertBefore(form,body.firstChild);
   const inp=document.getElementById('add-card-title-'+colId);inp.focus();
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitAddCard(colId);}if(e.key==='Escape')cancelAddCard(colId);});
   document.getElementById('add-card-notes-'+colId).addEventListener('keydown',e=>{if(e.key==='Escape')cancelAddCard(colId);});
 }
 function commitAddCard(colId){
-  const title=document.getElementById('add-card-title-'+colId)?.value?.trim();
-  const notes=document.getElementById('add-card-notes-'+colId)?.value?.trim();
+  const title=normalizeText(document.getElementById('add-card-title-'+colId)?.value,false);
+  const notes=normalizeText(document.getElementById('add-card-notes-'+colId)?.value,true);
   if(!title){cancelAddCard(colId);return;}
   cards.filter(c=>c.col===colId).forEach(c=>c.priority=(c.priority||1)+1);
-  cards.push({id:uid(),col:colId,title,notes:notes||'',priority:1});
-  saveCards();renderCol(colId);updateSummary();beep('add');mascot.express('cheer');
+  cards.push(withProvenance({id:uid(),col:colId,title,notes:notes||'',priority:1},me()));
+  persist();renderCol(colId);updateSummary();beep('add');mascot.express('cheer');moodCheck();
 }
 function cancelAddCard(colId){document.getElementById('add-form-'+colId)?.remove();}
+
+/* 0.2 — TRASH + UNDO
+   The sword-slash is the best thing in the app and it was welded to
+   irreversible data loss. Now the animation plays and the card lands in a
+   50-deep trash lane with a 6-second undo. */
+const TRASH_CAP=50;
+function toTrash(card,fromLabel){
+  trash.unshift({card:clone(card),colLabel:fromLabel||colLabel(card.col),deletedAt:nowISO(),deletedBy:me()});
+  if(trash.length>TRASH_CAP)trash.length=TRASH_CAP;
+}
+function restoreEntry(entry){
+  const i=trash.indexOf(entry);if(i===-1)return;
+  trash.splice(i,1);
+  const card=entry.card;
+  // 4.8's rule, applied to restore: a card whose column vanished must not land invisibly.
+  if(!columns.some(c=>c.id===card.col))card.col=catchAllCol().id;
+  const siblings=cards.filter(c=>c.col===card.col).sort(byPriority);
+  const at=Math.min(Math.max((card.priority||siblings.length+1)-1,0),siblings.length);
+  siblings.splice(at,0,card);
+  cards.push(card);
+  siblings.forEach((c,idx)=>c.priority=idx+1);
+  stamp(card);
+  persist();renderCol(card.col);updateSummary();moodCheck();beep('undo');
+}
+function catchAllCol(){
+  return columns[columns.length-1]||columns[0];
+}
 function deleteCard(cardId,e){
   if(e)e.stopPropagation();
   const card=cards.find(c=>c.id===cardId);if(!card)return;
-  const el=document.querySelector('.card[data-id="'+cardId+'"]');
-  const finish=()=>{cards=cards.filter(c=>c.id!==cardId);saveCards();renderCol(card.col);updateSummary();moodCheck();};
-  if(el){swordCut(el,finish);}else{finish();}
+  const el=document.querySelector('.card[data-id="'+CSS.escape(cardId)+'"]');
+  const finish=()=>{
+    const entry={card:clone(card),colLabel:colLabel(card.col),deletedAt:nowISO(),deletedBy:me()};
+    trash.unshift(entry);
+    if(trash.length>TRASH_CAP)trash.length=TRASH_CAP;
+    cards=cards.filter(c=>c.id!==cardId);
+    persist();renderCol(card.col);updateSummary();moodCheck();
+    toastAction('Sliced. ⚔','UNDO',()=>restoreEntry(entry),6000);
+  };
+  if(el)swordCut(el,finish);else finish();
 }
+function showTrash(){
+  const wrap=document.createElement('div');
+  if(!trash.length){
+    const p=document.createElement('p');p.className='empty-note';
+    p.textContent='Nothing in the trash. The last 50 deletions land here.';
+    wrap.appendChild(p);
+    modal({title:'Trash',body:wrap,buttons:[{label:'CLOSE',value:null,cls:'primary'}]});
+    return;
+  }
+  const list=document.createElement('div');list.className='trash-list';
+  trash.slice().forEach(entry=>{
+    const row=document.createElement('div');row.className='trash-row';
+    const main=document.createElement('div');main.className='t-main';
+    const t=document.createElement('div');t.className='t-title';t.textContent=entry.card.title;
+    const m=document.createElement('div');m.className='t-meta';
+    m.textContent=`from ${entry.colLabel} · deleted ${shortDate(entry.deletedAt)} by ${entry.deletedBy}`;
+    main.append(t,m);
+    const btn=document.createElement('button');btn.className='mbtn primary';btn.textContent='RESTORE';
+    btn.onclick=()=>{restoreEntry(entry);row.remove();updateSummary();if(!trash.length)modal._close?.(null);};
+    row.append(main,btn);
+    list.appendChild(row);
+  });
+  wrap.appendChild(list);
+  modal({title:`Trash — ${trash.length} card${trash.length===1?'':'s'}`,body:wrap,buttons:[
+    {label:'EMPTY TRASH',value:'empty',cls:'destructive'},
+    {label:'CLOSE',value:null,cls:'primary'},
+  ]}).then(async v=>{
+    if(v!=='empty')return;
+    if(!await confirmModal('Empty trash',`Permanently discard ${trash.length} deleted card${trash.length===1?'':'s'}?\n\nThis cannot be undone.`,'EMPTY','destructive'))return;
+    trash=[];persist();updateSummary();toast('Trash emptied.');
+  });
+}
+
 function swordCut(cardEl,done){
   const r=cardEl.getBoundingClientRect();
   const html=cardEl.outerHTML;
@@ -416,6 +1044,10 @@ function swordCut(cardEl,done){
   requestAnimationFrame(()=>{slash.classList.add('go');setTimeout(()=>{top.classList.add('go');bot.classList.add('go');},90);});
   setTimeout(()=>{slash.remove();top.remove();bot.remove();done&&done();},640);
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   DRAG AND DROP
+   ─────────────────────────────────────────────────────────────────────────── */
 function initCardDnD(body){
   body.addEventListener('dragover',e=>{
     if(dragColId)return;e.preventDefault();e.dataTransfer.dropEffect='move';body.classList.add('drag-over');
@@ -434,13 +1066,22 @@ function initCardDnD(body){
   });
 }
 function moveCard(cardId,targetCol,insertBeforeId){
-  const card=cards.find(c=>c.id===cardId);if(!card)return;const srcCol=card.col;
-  const movedToDone=(srcCol!==targetCol&&targetCol==='ship');
+  const card=cards.find(c=>c.id===cardId);if(!card)return;
+  const srcCol=card.col;
+  const movedToDone=(srcCol!==targetCol&&targetCol===columns[0]?.id);
+  if(srcCol!==targetCol){
+    // 1.11 — record the move by column LABEL, so it survives a rename or delete.
+    card.movedBy={by:me(),from:colLabel(srcCol),to:colLabel(targetCol),at:nowISO()};
+  }
   card.col=targetCol;
-  const tgt=cards.filter(c=>c.col===targetCol&&c.id!==cardId).sort((a,b)=>(a.priority||99)-(b.priority||99));
-  if(!insertBeforeId){tgt.push(card);}else{const idx=tgt.findIndex(c=>c.id===insertBeforeId);tgt.splice(idx===-1?tgt.length:idx,0,card);}
-  tgt.forEach((c,i)=>c.priority=i+1);saveCards();
-  if(srcCol!==targetCol)renderCol(srcCol);renderCol(targetCol);updateSummary();
+  stamp(card);
+  const tgt=cards.filter(c=>c.col===targetCol&&c.id!==cardId).sort(byPriority);
+  if(!insertBeforeId){tgt.push(card);}
+  else{const idx=tgt.findIndex(c=>c.id===insertBeforeId);tgt.splice(idx===-1?tgt.length:idx,0,card);}
+  tgt.forEach((c,i)=>c.priority=i+1);
+  persist();
+  if(srcCol!==targetCol)renderCol(srcCol);
+  renderCol(targetCol);updateSummary();moodCheck();
   if(movedToDone)mascot.say('Shipped! Sugoi~','cheer');
 }
 function initColDnD(colEl,col){
@@ -451,72 +1092,338 @@ function initColDnD(colEl,col){
   colEl.addEventListener('dragend',()=>{colEl.classList.remove('col-drag-ghost');colEl.draggable=false;dragColId=null;colDragReady=false;document.querySelectorAll('.col-drop-indicator').forEach(i=>i.classList.remove('visible'));});
   colEl.addEventListener('dragover',e=>{if(!dragColId||dragColId===col.id)return;e.preventDefault();e.stopPropagation();const r=colEl.getBoundingClientRect();const insertAfter=e.clientX>r.left+r.width/2;document.querySelectorAll('.col-drop-indicator').forEach(i=>i.classList.remove('visible'));const ind=colEl.querySelector('.col-drop-indicator');if(ind)ind.classList.add('visible');colEl._dropAfter=insertAfter;});
   colEl.addEventListener('dragleave',e=>{if(!colEl.contains(e.relatedTarget)){const ind=colEl.querySelector('.col-drop-indicator');if(ind)ind.classList.remove('visible');}});
-  colEl.addEventListener('drop',e=>{if(!dragColId||dragColId===col.id)return;e.preventDefault();const ind=colEl.querySelector('.col-drop-indicator');if(ind)ind.classList.remove('visible');const fromIdx=columns.findIndex(c=>c.id===dragColId);const toIdx=columns.findIndex(c=>c.id===col.id);if(fromIdx===-1||toIdx===-1)return;const insertAfter=colEl._dropAfter;const[moved]=columns.splice(fromIdx,1);let dest=columns.findIndex(c=>c.id===col.id);if(insertAfter)dest++;columns.splice(dest,0,moved);saveCols();renderBoard();});
+  colEl.addEventListener('drop',e=>{if(!dragColId||dragColId===col.id)return;e.preventDefault();const ind=colEl.querySelector('.col-drop-indicator');if(ind)ind.classList.remove('visible');const fromIdx=columns.findIndex(c=>c.id===dragColId);const toIdx=columns.findIndex(c=>c.id===col.id);if(fromIdx===-1||toIdx===-1)return;const insertAfter=colEl._dropAfter;const[moved]=columns.splice(fromIdx,1);let dest=columns.findIndex(c=>c.id===col.id);if(insertAfter)dest++;columns.splice(dest,0,moved);persist();renderBoard();});
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   RENDER
+   ─────────────────────────────────────────────────────────────────────────── */
 function buildCard(card){
-  const div=document.createElement('div');div.className='card';div.dataset.id=card.id;div.draggable=true;
-  div.innerHTML=`<div class="card-top"><span class="drag-h">⠿</span><div class="card-title" data-id="${card.id}">${esc(card.title)}</div><button class="del-btn" title="Slice" onclick="deleteCard('${card.id}',event)">×</button></div>
-    <div class="card-notes">${esc(card.notes||'')}</div>
-    <div class="card-expand" onclick="toggleCard(this)">▸ notes</div>`;
-  const titleEl=div.querySelector('.card-title');
-  titleEl.addEventListener('click',e=>{e.stopPropagation();if(titleEl.contentEditable==='true')return;titleEl.contentEditable='true';titleEl.focus();const r=document.createRange();r.selectNodeContents(titleEl);getSelection().removeAllRanges();getSelection().addRange(r);});
-  titleEl.addEventListener('blur',()=>{titleEl.contentEditable='false';const t=titleEl.textContent.trim();if(t){card.title=t;saveCards();}else{titleEl.textContent=card.title;}});
-  titleEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();titleEl.blur();}if(e.key==='Escape'){titleEl.textContent=card.title;titleEl.blur();}});
-  const notesEl=div.querySelector('.card-notes');
-  notesEl.addEventListener('click',e=>{e.stopPropagation();if(notesEl.contentEditable==='true')return;notesEl.contentEditable='true';notesEl.focus();const r=document.createRange();r.selectNodeContents(notesEl);r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);});
-  notesEl.addEventListener('blur',()=>{notesEl.contentEditable='false';card.notes=notesEl.textContent.trim();saveCards();});
-  notesEl.addEventListener('keydown',e=>{if(e.key==='Escape'){notesEl.textContent=card.notes||'';notesEl.blur();}});
+  const div=document.createElement('div');
+  div.className='card';div.dataset.id=card.id;div.draggable=true;div.tabIndex=0;
+  div.title=provenanceTitle(card);
+
+  const top=document.createElement('div');top.className='card-top';
+  const grip=document.createElement('span');grip.className='drag-h';grip.textContent='⠿';grip.setAttribute('aria-hidden','true');
+  const titleEl=document.createElement('div');titleEl.className='card-title';
+  titleEl.textContent=card.title;               // 5.6 — text in, text out. No escape/unescape round trip.
+  titleEl.setAttribute('role','textbox');titleEl.setAttribute('aria-label','Card title');
+  const del=document.createElement('button');del.className='del-btn';del.type='button';del.tabIndex=-1;
+  del.title='Slice';del.setAttribute('aria-label','Delete card');del.textContent='×';
+  del.onclick=e=>deleteCard(card.id,e);
+  top.append(grip,titleEl,del);
+
+  const notesEl=document.createElement('div');notesEl.className='card-notes';
+  notesEl.textContent=card.notes||'';
+  notesEl.setAttribute('role','textbox');notesEl.setAttribute('aria-label','Card notes');
+
+  const expand=document.createElement('button');expand.className='card-expand';expand.type='button';expand.tabIndex=-1;
+  expand.textContent='▸ notes';expand.setAttribute('aria-expanded','false');
+  expand.onclick=e=>{e.stopPropagation();toggleCard(div);};
+
+  div.append(top,notesEl,expand);
+
+  const titleEdit=makeEditable(titleEl,{
+    get:()=>card.title,
+    set:v=>{ if(!v)return; card.title=v;stamp(card);div.title=provenanceTitle(card);persist(); },
+    multiline:false,tabStop:false,
+  });
+  const notesEdit=makeEditable(notesEl,{
+    get:()=>card.notes||'',
+    set:v=>{ card.notes=v;stamp(card);div.title=provenanceTitle(card);persist(); },
+    multiline:true,tabStop:false,
+  });
+
+  /* 5.3 — a keyboard path to every card action. The card is a single tab stop
+     that owns its controls, so 20 cards cost 20 tab stops rather than 80. */
+  div.setAttribute('aria-keyshortcuts','Enter Space E Delete');
+  div.addEventListener('keydown',e=>{
+    if(e.target!==div)return;
+    if(e.key==='Enter'||e.key==='F2'){e.preventDefault();titleEdit.start();}
+    else if(e.key===' '){e.preventDefault();toggleCard(div);}
+    else if(e.key==='e'||e.key==='E'){e.preventDefault();if(!div.classList.contains('open'))toggleCard(div);notesEdit.start();}
+    else if(e.key==='Delete'){e.preventDefault();deleteCard(card.id,e);}
+  });
+
   div.addEventListener('dragstart',e=>{if(dragColId){e.preventDefault();return;}cardDragId=card.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',card.id);setTimeout(()=>div.classList.add('is-dragging'),0);});
   div.addEventListener('dragend',()=>{div.classList.remove('is-dragging');cardDragId=null;document.querySelectorAll('.drop-line').forEach(l=>l.remove());document.querySelectorAll('.drag-over').forEach(l=>l.classList.remove('drag-over'));});
   return div;
 }
-function toggleCard(expandEl){const card=expandEl.closest('.card');const notesEl=card.querySelector('.card-notes');const isOpen=card.classList.toggle('open');expandEl.textContent=isOpen?'▾ notes':'▸ notes';notesEl.style.display=isOpen?'block':'none';}
+/* 5.2 — the `.open` class is the only source of truth. The inline
+   `notesEl.style.display` that used to shadow the CSS rule is gone. */
+function toggleCard(cardEl){
+  const isOpen=cardEl.classList.toggle('open');
+  const btn=cardEl.querySelector('.card-expand');
+  btn.textContent=isOpen?'▾ notes':'▸ notes';
+  btn.setAttribute('aria-expanded',String(isOpen));
+}
 function renderCol(colId){
   const body=document.getElementById('cards-'+colId);if(!body)return;
-  const colCards=cards.filter(c=>c.col===colId).sort((a,b)=>(a.priority||99)-(b.priority||99));
+  const colCards=cards.filter(c=>c.col===colId).sort(byPriority);
   body.innerHTML='';
-  if(!colCards.length)body.innerHTML='<div class="col-empty">Drop cards here or + Add</div>';
-  else colCards.forEach(c=>body.appendChild(buildCard(c)));
+  if(!colCards.length){
+    const empty=document.createElement('div');empty.className='col-empty';
+    empty.textContent='Drop cards here or + Add';body.appendChild(empty);
+  }else colCards.forEach(c=>body.appendChild(buildCard(c)));
   const cnt=document.getElementById('cnt-'+colId);if(cnt)cnt.textContent=colCards.length;
 }
 function renderBoard(){
-  const board=document.getElementById('board');board.innerHTML='';
+  const board=document.getElementById('board');
+  board.innerHTML='';board.style.display='';board.style.overflowY='';
   columns.forEach(col=>{
     const p=PALETTE[col.pi%PALETTE.length];
     const dropInd=document.createElement('div');dropInd.className='col-drop-indicator';
     const colEl=document.createElement('div');colEl.className='column col-'+col.id;colEl.id='col-'+col.id;
     colEl.style.cssText=`--col-b:${p.b};--col-h:${p.h};--col-bg:${p.bg};width:${col.width||280}px`;
     if(collapsed[col.id])colEl.classList.add('collapsed');
+
+    // 5.11 — name / count / collapse / delete are siblings, not nested controls.
     const hdr=document.createElement('div');hdr.className='col-hdr';
-    hdr.innerHTML=`<span class="col-drag-h" title="Drag to reorder column" onclick="event.stopPropagation()">⠿</span>
-      <div class="col-hdr-title" onclick="toggleColCollapse('${col.id}')"><span class="col-name" id="colname-${col.id}">${esc(col.label)}</span><span class="col-cnt" id="cnt-${col.id}">0</span></div>
-      <span class="col-arr" onclick="toggleColCollapse('${col.id}')">◀</span>
-      <button class="col-del" title="Delete column" onclick="event.stopPropagation();deleteCol('${col.id}')">×</button>`;
-    const nameEl=hdr.querySelector('.col-name');
-    nameEl.addEventListener('dblclick',e=>{e.stopPropagation();nameEl.contentEditable='true';nameEl.focus();const r=document.createRange();r.selectNodeContents(nameEl);getSelection().removeAllRanges();getSelection().addRange(r);});
-    nameEl.addEventListener('blur',()=>{nameEl.contentEditable='false';renameCol(col.id,nameEl.textContent);nameEl.textContent=col.label;});
-    nameEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameEl.blur();}if(e.key==='Escape'){nameEl.textContent=col.label;nameEl.blur();}});
-    const addWrap=document.createElement('div');addWrap.className='col-add-wrap';addWrap.innerHTML=`<button class="col-add-btn" onclick="showAddCardForm('${col.id}')">+ ADD</button>`;
-    const body=document.createElement('div');body.className='col-body drop-zone';body.id='cards-'+col.id;body.dataset.col=col.id;
-    colEl.appendChild(hdr);colEl.appendChild(addWrap);colEl.appendChild(body);
-    board.appendChild(dropInd);board.appendChild(colEl);
-    initCardDnD(body);initColDnD(colEl,col);renderCol(col.id);
+    const grip=document.createElement('span');grip.className='col-drag-h';grip.title='Drag to reorder column';grip.textContent='⠿';
+    const nameEl=document.createElement('span');nameEl.className='col-name';nameEl.id='colname-'+col.id;
+    nameEl.textContent=col.label;nameEl.title='Click or press Enter to rename';
+    const cnt=document.createElement('span');cnt.className='col-cnt';cnt.id='cnt-'+col.id;cnt.textContent='0';
+    const arr=document.createElement('button');arr.className='col-arr';arr.type='button';
+    arr.textContent='◀';arr.setAttribute('aria-label','Collapse or expand column');
+    arr.onclick=e=>{e.stopPropagation();toggleColCollapse(col.id);};
+    const delBtn=document.createElement('button');delBtn.className='col-del';delBtn.type='button';
+    delBtn.title='Delete column';delBtn.setAttribute('aria-label','Delete column');delBtn.textContent='×';
+    delBtn.onclick=e=>{e.stopPropagation();deleteCol(col.id);};
+    hdr.append(grip,nameEl,cnt,arr,delBtn);
+    makeEditable(nameEl,{get:()=>col.label,set:v=>{if(v)renameCol(col.id,v);},multiline:false});
+
+    const addWrap=document.createElement('div');addWrap.className='col-add-wrap';
+    const addBtn=document.createElement('button');addBtn.className='col-add-btn';addBtn.type='button';
+    addBtn.textContent='+ ADD';addBtn.onclick=()=>showAddCardForm(col.id);
+    addWrap.appendChild(addBtn);
+
+    const body=document.createElement('div');body.className='col-body drop-zone';
+    body.id='cards-'+col.id;body.dataset.col=col.id;
+
+    const resize=document.createElement('button');resize.className='col-resize';resize.type='button';
+    resize.tabIndex=0;resize.title='Drag or use ← → to resize';resize.setAttribute('aria-label','Resize column');
+
+    colEl.append(hdr,addWrap,body,resize);
+    board.append(dropInd,colEl);
+    initCardDnD(body);initColDnD(colEl,col);initColResize(resize,colEl,col);renderCol(col.id);
   });
-  const addColBtn=document.createElement('div');addColBtn.className='add-col-card';addColBtn.id='add-col-btn';addColBtn.innerHTML='<span class="plus">+</span><span>NEW LANE</span>';addColBtn.onclick=showAddColForm;
+  const addColBtn=document.createElement('button');addColBtn.className='add-col-card';addColBtn.type='button';
+  addColBtn.id='add-col-btn';addColBtn.innerHTML='<span class="plus">+</span><span>NEW LANE</span>';
+  addColBtn.onclick=showAddColForm;
   board.appendChild(addColBtn);
   updateSummary();initTabs();moodCheck();
+  if(window.innerWidth<=860)syncMobileTabs();
 }
-function initTabs(){const bar=document.getElementById('tabs');if(!bar)return;bar.innerHTML=columns.map(col=>`<div class="tab${col.id===mobileCol?' on':''}" data-col="${col.id}" onclick="switchTab('${col.id}')">${esc(col.label)}</div>`).join('');}
-function switchTab(colId){mobileCol=colId;saveMisc();if(collapsed[colId]){collapsed[colId]=false;saveMisc();document.getElementById('col-'+colId)?.classList.remove('collapsed');}syncMobileTabs();}
-function syncMobileTabs(){if(window.innerWidth>860)return;document.querySelectorAll('.board > .column').forEach(c=>c.classList.remove('m-on'));document.getElementById('col-'+mobileCol)?.classList.add('m-on');document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.col===mobileCol));}
-window.addEventListener('resize',()=>{if(window.innerWidth<=860)syncMobileTabs();else document.querySelectorAll('.board > .column').forEach(c=>c.classList.remove('m-on'));});
-function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-load();
-document.getElementById('sfxBtn').textContent='SOUND: '+(sfxOn?'ON':'OFF');
-document.getElementById('sfxBtn').classList.toggle('on',sfxOn);
-renderBoard();
-if(window.innerWidth<=860)syncMobileTabs();
-setTimeout(()=>mascot.say("Konnichiwa! I'm Kanban-San. Drag a card to Shipped, or hit × to watch me slice. ⚔",'cheer',5200),700);
+
+/* ───────────────────────────────────────────────────────────────────────────
+   0.3 / 0.6 — EXPORT AND IMPORT
+   Without export, the only copy of a board is a cache the next save
+   overwrites — which means opening the board destroys your last backup.
+   ─────────────────────────────────────────────────────────────────────────── */
+function fileStamp(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function download(name,text,mime){
+  const blob=new Blob([text],{type:mime||'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportEnvelope(){
+  return {
+    app:'kanban-san',
+    schemaVersion:SCHEMA_VERSION,
+    exportedAt:nowISO(),
+    counts:{columns:columns.length,cards:cards.length},
+    columns:clone(columns),
+    cards:clone(cards),
+    trash:clone(trash),
+  };
+}
+function exportJSON(){
+  download('kanban-san-'+fileStamp()+'.json',JSON.stringify(exportEnvelope(),null,2));
+  toast(`Exported ${cards.length} cards in ${columns.length} columns.`);
+}
+function boardMarkdown(){
+  const L=[];
+  L.push('# Kanban-San board','');
+  L.push(`<!-- schemaVersion: ${SCHEMA_VERSION} · exported ${nowISO()} · ${columns.length} columns · ${cards.length} cards -->`,'');
+  columns.forEach(col=>{
+    const colCards=cards.filter(c=>c.col===col.id).sort(byPriority);
+    L.push(`## ${col.label}`,'');
+    if(!colCards.length){L.push('_(empty)_','');return;}
+    colCards.forEach(c=>{
+      L.push(`### ${c.title}`,'');
+      L.push('```yaml');
+      L.push(`id: ${c.id}`);
+      L.push(`column: ${col.label}`);
+      L.push(`priority: ${c.priority||''}`);
+      L.push(`addedBy: ${c.addedBy||''}`);
+      L.push(`createdAt: ${c.createdAt||''}`);
+      L.push(`updatedBy: ${c.updatedBy||''}`);
+      L.push(`updatedAt: ${c.updatedAt||''}`);
+      if(c.movedBy)L.push(`movedBy: {by: ${c.movedBy.by}, from: ${c.movedBy.from}, to: ${c.movedBy.to}, at: ${c.movedBy.at}}`);
+      L.push('```','');
+      if(c.notes)L.push(c.notes,'');
+    });
+  });
+  return L.join('\n');
+}
+function exportMarkdown(){
+  download('kanban-san-'+fileStamp()+'.md',boardMarkdown(),'text/markdown');
+  toast(`Exported ${cards.length} cards as Markdown.`);
+}
+async function copyJSON(){
+  const text=JSON.stringify(exportEnvelope(),null,2);
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(`Copied ${cards.length} cards to the clipboard.`);
+  }catch(err){
+    // Clipboard access can be denied (insecure context, permissions). Never
+    // report success for a copy that did not happen — fall back to a file.
+    download('kanban-san-'+fileStamp()+'.json',text);
+    toast('Clipboard blocked — downloaded a file instead.');
+  }
+}
+function showExport(){
+  const body=document.createElement('div');
+  body.append(reportEl(
+    `This board: ${columns.length} columns · ${cards.length} cards${trash.length?` · ${trash.length} in trash`:''}.\n\n`+
+    `JSON is the round-trip format — it is what IMPORT reads back.\n`+
+    `Markdown is for reading and for diffing in git.`
+  ));
+  modal({title:'Export',body,buttons:[
+    {label:'CANCEL',value:null},
+    {label:'COPY JSON',value:'copy'},
+    {label:'MARKDOWN',value:'md'},
+    {label:'JSON FILE',value:'json',cls:'primary'},
+  ]}).then(v=>{
+    if(v==='json')exportJSON();
+    else if(v==='md')exportMarkdown();
+    else if(v==='copy')copyJSON();
+  });
+}
+
+function showImport(){document.getElementById('importFile').click();}
+document.getElementById('importFile').addEventListener('change',async e=>{
+  const file=e.target.files&&e.target.files[0];
+  e.target.value='';                       // so the same file can be picked twice
+  if(!file)return;
+  let payload;
+  try{ payload=JSON.parse(await file.text()); }
+  catch(err){ await confirmModal('Import failed','That file is not valid JSON.\n\n'+err.message,'OK');return; }
+  importPayload(payload);
+});
+
+/* 0.6 — an import that refuses to lose cards.
+   Accepts the export envelope AND a bare {columns, cards}. Reports what it is
+   about to do, warns about cards whose column is missing from the payload —
+   they would otherwise land invisible — and requires confirmation. */
+async function importPayload(payload){
+  const problems=[];
+  if(!payload||typeof payload!=='object')problems.push('The file does not contain an object.');
+  const inCols=Array.isArray(payload?.columns)?payload.columns:null;
+  const inCards=Array.isArray(payload?.cards)?payload.cards:null;
+  if(!inCols&&!inCards)problems.push('No "columns" or "cards" array found.');
+  if(problems.length){
+    await confirmModal('Import failed','This file cannot be read as a Kanban-San board.\n\n'+problems.join('\n'),'OK');
+    return;
+  }
+  if((payload.schemaVersion||1)>SCHEMA_VERSION){
+    const go=await confirmModal('Newer format',
+      `This file was written by a newer version of Kanban-San (schema ${payload.schemaVersion}).\n\nImporting may drop fields this build does not understand.`,
+      'IMPORT ANYWAY','destructive');
+    if(!go)return;
+  }
+
+  const cols=(inCols&&inCols.length?inCols:clone(DEFAULT_COLS)).map((c,i)=>({
+    id:c.id||uid(),
+    label:normalizeText(c.label,false)||`Column ${i+1}`,
+    pi:Number.isInteger(c.pi)?c.pi:i%PALETTE.length,
+    width:Number(c.width)||280,
+  }));
+  const colIds=new Set(cols.map(c=>c.id));
+  const raw=(inCards||[]).filter(c=>c&&typeof c==='object');
+  const orphans=raw.filter(c=>!colIds.has(c.col));
+
+  let catchAll=cols[cols.length-1];
+  if(orphans.length&&!catchAll){
+    catchAll={id:uid(),label:'📥 IMPORTED',pi:5,width:280};
+    cols.push(catchAll);
+  }
+
+  const lines=[
+    `Now:      ${columns.length} columns · ${cards.length} cards`,
+    `Incoming: ${cols.length} columns · ${raw.length} cards`,
+    '',
+    'Importing REPLACES the current board.',
+    'A backup of the current board downloads first.',
+  ];
+  if(orphans.length){
+    lines.splice(2,0,
+      '',
+      `⚠ ${orphans.length} card${orphans.length===1?'':'s'} name${orphans.length===1?'s':''} a column that is not in this file.`,
+      `They will be placed in "${catchAll.label}" so they stay visible.`,
+    );
+  }
+  const body=document.createElement('div');
+  body.append(reportEl(lines.join('\n')));
+  const ok=await modal({title:'Import board',body,buttons:[
+    {label:'CANCEL',value:false},
+    {label:'BACK UP & IMPORT',value:true,cls:'primary'},
+  ]});
+  if(!ok)return;
+
+  exportJSON();   // the backup, before anything is replaced
+
+  const now=nowISO();
+  const nextCards=raw.map((c,i)=>withProvenance({
+    id:c.id||uid(),
+    col:colIds.has(c.col)?c.col:catchAll.id,
+    title:normalizeText(c.title,false)||'Untitled',
+    notes:normalizeText(c.notes,true),
+    priority:Number(c.priority)||i+1,
+    createdAt:c.createdAt,addedBy:c.addedBy,
+    updatedAt:c.updatedAt||now,updatedBy:c.updatedBy||me(),
+    movedBy:c.movedBy||null,
+  },'import'));
+
+  // 0.7 guard 3 — a batch mutation goes through the same gate as a single write.
+  if(!firstReadDone){toast('Import blocked — the board is still loading.');return;}
+  columns=cols;cards=nextCards;
+  trash=Array.isArray(payload.trash)?payload.trash.slice(0,TRASH_CAP):trash;
+  collapsed={};
+  mobileCol=columns[1]?.id||columns[0]?.id||'';
+  flushNow();
+  renderBoard();
+  mascot.say(`Imported ${nextCards.length} cards.`,'cheer');
+  toast(`Imported ${nextCards.length} cards into ${cols.length} columns${orphans.length?` · ${orphans.length} rehomed`:''}.`);
+}
+
+/* 0.5 — backup-on-reset. RESET used to wipe everything behind a native confirm(). */
+async function resetBoard(){
+  const body=document.createElement('div');
+  body.append(reportEl(
+    `This discards ${cards.length} card${cards.length===1?'':'s'} in ${columns.length} column${columns.length===1?'':'s'}`+
+    `${trash.length?`, plus ${trash.length} in the trash`:''}, and restores the Kanban-San roadmap.\n\n`+
+    `A JSON snapshot downloads first, so this is recoverable through IMPORT.`
+  ));
+  const ok=await modal({title:'Reset board',body,buttons:[
+    {label:'CANCEL',value:false},
+    {label:'BACK UP & RESET',value:true,cls:'destructive'},
+  ]});
+  if(!ok)return;
+  download('kanban-san-before-reset-'+fileStamp()+'.json',JSON.stringify(exportEnvelope(),null,2));
+  columns=clone(DEFAULT_COLS);
+  cards=clone(DEFAULT_CARDS).map(c=>withProvenance(c,'seed'));
+  trash=[];collapsed={};mobileCol=columns[1]?.id||'';
+  flushNow();renderBoard();
+  mascot.say("Fresh board! Let's build.",'cheer');
+}
+
+boot();
 </script>
 </body>
 </html>
